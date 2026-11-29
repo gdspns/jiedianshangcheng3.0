@@ -133,17 +133,12 @@ function buildTrafficDisplayLink(
   return buildShareLink(protocol, token, address, inbound, client, name);
 }
 
-function buildClashYaml(protocol: string, token: string, address: string, inbound: any, client: any, name: string): string {
+function buildClashProxyLines(protocol: string, token: string, address: string, inbound: any, client: any, name: string): string[] {
   let stream: any = {};
   try { stream = JSON.parse(inbound.streamSettings || "{}"); } catch {}
   const network = stream.network || "tcp";
   const security = stream.security || "none";
   const lines = [
-    "mixed-port: 7890",
-    "allow-lan: false",
-    "mode: rule",
-    "log-level: info",
-    "proxies:",
     `  - name: ${yamlString(name)}`,
     `    type: ${protocol}`,
     `    server: ${yamlString(address)}`,
@@ -181,11 +176,32 @@ function buildClashYaml(protocol: string, token: string, address: string, inboun
   if (network === "grpc") {
     lines.push("    grpc-opts:", `      grpc-service-name: ${yamlString(stream.grpcSettings?.serviceName || "")}`);
   }
+  return lines;
+}
+
+function buildClashYaml(
+  protocol: string,
+  token: string,
+  address: string,
+  inbound: any,
+  client: any,
+  name: string,
+  extraNodes: Array<{ address: string; name: string }> = [],
+): string {
+  const nodes = [{ address, name }, ...extraNodes];
+  const lines = [
+    "mixed-port: 7890",
+    "allow-lan: false",
+    "mode: rule",
+    "log-level: info",
+    "proxies:",
+  ];
+  for (const node of nodes) lines.push(...buildClashProxyLines(protocol, token, node.address, inbound, client, node.name));
   lines.push(
     "proxy-groups:",
     "  - name: PROXY",
     "    type: select",
-    `    proxies: [${yamlString(name)}, DIRECT]`,
+    `    proxies: [${nodes.map((node) => yamlString(node.name)).join(", ")}, DIRECT]`,
     "rules:",
     "  - MATCH,PROXY",
     "",
@@ -373,6 +389,12 @@ Deno.serve(async (req) => {
     }
 
     const address = nodeAddress(panel.panel_url);
+    const { data: nodeConfig } = await supabase
+      .from("admin_config")
+      .select("backup_node_domain")
+      .limit(1)
+      .maybeSingle();
+    const backupAddress = String(nodeConfig?.backup_node_domain || "").trim().toLowerCase();
     // The 3x-ui client "email" field is the editable client name/remark. Always
     // prefer its live value so changing a client name in the panel is reflected
     // the next time the user refreshes the subscription. Database values are only
@@ -383,6 +405,7 @@ Deno.serve(async (req) => {
     const name = inboundName && baseClientName !== inboundName && !baseClientName.startsWith(`${inboundName}-`)
       ? `${inboundName}-${baseClientName}`
       : baseClientName;
+    const backupName = `备用｜${baseClientName}`;
     const userAgent = req.headers.get("user-agent") || "";
     const target = (url.searchParams.get("target") || "").toLowerCase();
     const wantsClash = target === "clash" || /clash|mihomo|stash/i.test(userAgent);
@@ -440,15 +463,26 @@ Deno.serve(async (req) => {
     const commonHeaders = { ...textHeaders, "Subscription-Userinfo": subscriptionInfo };
 
     if (wantsClash) {
-      const yaml = buildClashYaml(protocol, token, address, inbound, client, name);
+      const yaml = buildClashYaml(
+        protocol,
+        token,
+        address,
+        inbound,
+        client,
+        name,
+        backupAddress ? [{ address: backupAddress, name: backupName }] : [],
+      );
       return new Response(yaml, { headers: { ...commonHeaders, "Content-Type": "text/yaml; charset=utf-8" } });
     }
     const link = buildShareLink(protocol, token, address, inbound, client, name);
+    const backupLink = backupAddress
+      ? buildShareLink(protocol, token, backupAddress, inbound, client, backupName)
+      : "";
     const wantsV2rayN = /v2rayn/i.test(userAgent);
     const trafficLink = wantsV2rayN
       ? buildTrafficDisplayLink(protocol, token, address, inbound, client, upload, download, Math.max(0, total))
       : "";
-    const links = trafficLink ? `${trafficLink}\n${link}\n` : `${link}\n`;
+    const links = [trafficLink, link, backupLink].filter(Boolean).join("\n") + "\n";
     const encoded = btoa(unescape(encodeURIComponent(links)));
     return new Response(encoded, { headers: { ...commonHeaders, "Content-Type": "text/plain; charset=utf-8" } });
   } catch (error) {
@@ -459,3 +493,4 @@ Deno.serve(async (req) => {
     });
   }
 });
+

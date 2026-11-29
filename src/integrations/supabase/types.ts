@@ -17,6 +17,7 @@ export type Database = {
       admin_config: {
         Row: {
           admin_password_hash: string
+          backup_node_domain: string
           created_at: string
           crypto_address: string | null
           crypto_key: string | null
@@ -74,6 +75,7 @@ export type Database = {
         }
         Insert: {
           admin_password_hash?: string
+          backup_node_domain?: string
           created_at?: string
           crypto_address?: string | null
           crypto_key?: string | null
@@ -131,6 +133,7 @@ export type Database = {
         }
         Update: {
           admin_password_hash?: string
+          backup_node_domain?: string
           created_at?: string
           crypto_address?: string | null
           crypto_key?: string | null
@@ -1023,3 +1026,4 @@ export const Constants = {
     Enums: {},
   },
 } as const
+

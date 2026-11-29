@@ -79,6 +79,7 @@ interface AdminConfigData {
   topupPackages: TopupPackageConfig[];
   topupBlacklist: string;
   subscriptionDomain: string;
+  backupNodeDomain: string;
   softwareNoticeEnabled: boolean;
   softwareNotice: string;
   softwareApiDomain: string;
@@ -255,6 +256,7 @@ const defaultConfig: AdminConfigData = {
   topupPackages: [],
   topupBlacklist: "",
   subscriptionDomain: "dy.ip520.top",
+  backupNodeDomain: "",
   softwareNoticeEnabled: false,
   softwareNotice: "",
   softwareApiDomain: "www.ip520.top",
@@ -1264,6 +1266,34 @@ export default function AdminDashboard() {
                 <button onClick={() => handleSave("subscriptionDomain")} disabled={!!btnStatus["subscriptionDomain"]}
                   className="bg-admin-primary text-admin-primary-foreground px-6 py-2.5 rounded-lg font-bold hover:opacity-90 transition-colors shadow-md disabled:opacity-70 whitespace-nowrap">
                   {btnStatus["subscriptionDomain"] || "保存订阅域名"}
+                </button>
+              </div>
+            </div>
+
+            <div className="bg-card p-6 rounded-2xl shadow-sm border border-border mt-6">
+              <h2 className="text-xl font-bold mb-4 flex items-center text-admin-primary border-b border-border pb-3">
+                <Server className="w-5 h-5 mr-2" /> 备用节点域名
+              </h2>
+              <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-4 items-end">
+                <div>
+                  <label className="block text-sm font-semibold mb-1">备用节点服务器域名（可留空）</label>
+                  <input
+                    type="text"
+                    value={config.backupNodeDomain}
+                    onChange={e => setConfig({ ...config, backupNodeDomain: e.target.value })}
+                    placeholder="例如：backup.example.com"
+                    className="w-full border border-input p-2.5 rounded-lg focus:ring-2 focus:ring-admin-primary outline-none bg-background"
+                  />
+                  <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
+                    填写后，用户刷新订阅会在原节点之外增加一个同配置备用节点，只替换服务器地址；节点名称为“备用｜客户端备注”。清空并保存后，用户再次刷新订阅时备用节点会自动消失。
+                  </p>
+                  {config.backupNodeDomain.trim() && <p className="text-xs text-admin-primary mt-1 font-mono break-all">
+                    备用节点地址：{config.backupNodeDomain.replace(/^https?:\/\//, "").replace(/[\/?#].*$/, "")}
+                  </p>}
+                </div>
+                <button onClick={() => handleSave("backupNodeDomain")} disabled={!!btnStatus["backupNodeDomain"]}
+                  className="bg-admin-primary text-admin-primary-foreground px-6 py-2.5 rounded-lg font-bold hover:opacity-90 transition-colors shadow-md disabled:opacity-70 whitespace-nowrap">
+                  {btnStatus["backupNodeDomain"] || (config.backupNodeDomain.trim() ? "保存备用域名" : "清空备用节点")}
                 </button>
               </div>
             </div>
@@ -3024,3 +3054,4 @@ export default function AdminDashboard() {
     </div>
   );
 }
+

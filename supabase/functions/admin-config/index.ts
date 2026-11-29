@@ -92,6 +92,7 @@ Deno.serve(async (req) => {
         topupPackages: Array.isArray(data.topup_packages) ? data.topup_packages : [],
         topupBlacklist: data.topup_blacklist || "",
         subscriptionDomain: data.subscription_domain || "dy.ip520.top",
+        backupNodeDomain: data.backup_node_domain || "",
         softwareNoticeEnabled: data.software_notice_enabled ?? false,
         softwareNotice: data.software_notice || "",
         softwareApiDomain: data.software_api_domain || "www.ip520.top",
@@ -141,6 +142,18 @@ Deno.serve(async (req) => {
         .replace(/:\d+$/, "");
       if (!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(subscriptionDomain)) {
         return new Response(JSON.stringify({ error: "订阅域名格式不正确，请只填写域名，例如 dy.ip520.top" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const backupNodeDomain = String(config.backupNodeDomain || "")
+        .trim()
+        .toLowerCase()
+        .replace(/^https?:\/\//, "")
+        .replace(/[\/?#].*$/, "")
+        .replace(/:\d+$/, "");
+      if (backupNodeDomain && !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(backupNodeDomain)) {
+        return new Response(JSON.stringify({ error: "备用节点域名格式不正确，请只填写域名，例如 backup.example.com" }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -244,6 +257,7 @@ Deno.serve(async (req) => {
         topup_blacklist: typeof config.topupBlacklist === "string" ? config.topupBlacklist : "",
         subscription_domain: subscriptionDomain,
         subscription_domain_history: subscriptionDomainHistory,
+        backup_node_domain: backupNodeDomain,
         software_notice_enabled: config.softwareNoticeEnabled === true,
         software_notice: String(config.softwareNotice || "").trim().slice(0, 300),
         software_api_domain: softwareApiDomain,
@@ -289,3 +303,4 @@ Deno.serve(async (req) => {
     });
   }
 });
+
