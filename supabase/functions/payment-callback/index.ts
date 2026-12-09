@@ -271,12 +271,19 @@ async function resolveRenewalDefaultGB(supabase: any, uuid: string, inboundRemar
 
   const byPlan = (rules || []).find((r: any) => r.scope === "plan" && r.plan_id && r.plan_id === rec?.plan_id);
   if (byPlan) return Number(byPlan.default_traffic_gb) || 0;
+  const normalizedCategory = planCategory
+    ? (String(planCategory).toLowerCase().includes("exclusive") ? "exclusive"
+      : String(planCategory).toLowerCase().includes("shared") ? "shared"
+      : String(planCategory).toLowerCase())
+    : "";
+  if (normalizedCategory === "shared") {
+    const sharedRule = (rules || []).find((r: any) => r.scope === "shared");
+    if (sharedRule) return Number(sharedRule.default_traffic_gb) || 0;
+  }
   const byRegion = (rules || []).find((r: any) => r.scope === "region" && r.region_id && regionIds.includes(r.region_id));
   if (byRegion) return Number(byRegion.default_traffic_gb) || 0;
-  if (planCategory) {
-    const cat = String(planCategory).toLowerCase();
-    const normalized = cat.includes("exclusive") ? "exclusive" : cat.includes("shared") ? "shared" : cat;
-    const byCat = (rules || []).find((r: any) => r.scope === normalized);
+  if (normalizedCategory) {
+    const byCat = (rules || []).find((r: any) => r.scope === normalizedCategory);
     if (byCat) return Number(byCat.default_traffic_gb) || 0;
   }
   const byAll = (rules || []).find((r: any) => r.scope === "all");

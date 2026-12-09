@@ -712,6 +712,10 @@ Deno.serve(async (req) => {
     const { data: plans } = await supabase.from("plans").select("id, category, region_id");
     const { data: planRegions } = await supabase.from("plan_regions").select("plan_id, region_id");
     const { data: regionsList } = await supabase.from("regions").select("id, name");
+    const { data: configuredPanels } = await supabase.from("panels").select("id, panel_url");
+    const { data: regionInbounds } = await supabase
+      .from("region_inbounds")
+      .select("panel_id, inbound_id, region_id");
     const planMap = new Map<string, { category: string; region_id: string | null }>();
     for (const p of plans || []) planMap.set(p.id, { category: p.category || "", region_id: p.region_id || null });
     const planRegionMap = new Map<string, string[]>();
@@ -724,6 +728,27 @@ Deno.serve(async (req) => {
       .filter((r: any) => r && r.name)
       .map((r: any) => ({ id: r.id, name: String(r.name) }));
 
+    // Resolve the client's live region from the actual panel + inbound mapping.
+    // This is more reliable than historical plan records or free-form inbound
+    // remarks, especially for shared/exclusive inbounds in the same country.
+    const normalizePanelUrl = (value: any) => String(value || "").trim().replace(/\/+$/, "").toLowerCase();
+    const panelUrlById = new Map<string, string>();
+    for (const panel of configuredPanels || []) {
+      if (panel?.id && panel?.panel_url) panelUrlById.set(String(panel.id), normalizePanelUrl(panel.panel_url));
+    }
+    const regionByPanelInbound = new Map<string, string>();
+    const regionsByInbound = new Map<number, Set<string>>();
+    for (const mapping of regionInbounds || []) {
+      const inboundId = Number(mapping?.inbound_id);
+      const regionId = String(mapping?.region_id || "");
+      if (!Number.isFinite(inboundId) || !regionId) continue;
+      const panelUrl = mapping?.panel_id ? panelUrlById.get(String(mapping.panel_id)) : "";
+      if (panelUrl) regionByPanelInbound.set(`${panelUrl}::${inboundId}`, regionId);
+      const inboundRegions = regionsByInbound.get(inboundId) || new Set<string>();
+      inboundRegions.add(regionId);
+      regionsByInbound.set(inboundId, inboundRegions);
+    }
+
     function resolveDefaultGB(rec: any, inboundRemark?: string): number {
       const planInfo = rec.plan_id ? planMap.get(rec.plan_id) : null;
       let planCategory = planInfo?.category || "";
@@ -732,11 +757,18 @@ Deno.serve(async (req) => {
       if (rec.plan_id && planRegionMap.has(rec.plan_id)) {
         for (const rid of planRegionMap.get(rec.plan_id)!) if (!regionIds.includes(rid)) regionIds.push(rid);
       }
+      const panelInboundRegion = regionByPanelInbound.get(
+        `${normalizePanelUrl(rec.panel_url)}::${Number(rec.inbound_id)}`,
+      );
+      const inboundOnlyRegions = regionsByInbound.get(Number(rec.inbound_id));
+      const uniqueInboundRegion = inboundOnlyRegions?.size === 1 ? Array.from(inboundOnlyRegions)[0] : "";
+      const mappedRegion = panelInboundRegion || uniqueInboundRegion;
+      if (mappedRegion) regionIds.splice(0, regionIds.length, mappedRegion);
       // The live inbound remark is the authoritative region source. Historical
       // records may point at an old plan whose plan_regions no longer matches
       // the client's actual inbound; keeping both would let a stale 80GB region
       // rule override the current 50GB exclusive rule.
-      if (inboundRemark) {
+      if (!mappedRegion && inboundRemark) {
         const rk = String(inboundRemark);
         const inferredRegionIds: string[] = [];
         for (const r of regionNameList) {
@@ -755,16 +787,24 @@ Deno.serve(async (req) => {
       // Priority 1: scope=plan with matching plan_id
       const byPlan = (rules || []).find((r: any) => r.scope === "plan" && r.plan_id && r.plan_id === rec.plan_id);
       if (byPlan) return Number(byPlan.default_traffic_gb) || 0;
-      // Priority 2: scope=region with matching region (from plan or inferred from inbound remark)
+      const normalizedCategory = planCategory
+        ? (String(planCategory).toLowerCase().includes("exclusive") ? "exclusive"
+          : String(planCategory).toLowerCase().includes("shared") ? "shared"
+          : String(planCategory).toLowerCase())
+        : "";
+      // Shared packages keep their shared quota even when their inbound belongs
+      // to a region that has a larger exclusive/default allowance.
+      if (normalizedCategory === "shared") {
+        const sharedRule = (rules || []).find((r: any) => r.scope === "shared");
+        if (sharedRule) return Number(sharedRule.default_traffic_gb) || 0;
+      }
+      // Priority 2: scope=region with matching region (from exact inbound mapping,
+      // plan mapping or, as a last resort, the inbound remark).
       const byRegion = (rules || []).find((r: any) => r.scope === "region" && r.region_id && regionIds.includes(r.region_id));
       if (byRegion) return Number(byRegion.default_traffic_gb) || 0;
-      // Priority 3: scope = exclusive/shared matching plan category (substring match,
-      // so categories like "new_exclusive" / "renew_exclusive" also match scope "exclusive")
-      if (planCategory) {
-        const cat = String(planCategory).toLowerCase();
-        const normalized = cat.includes("exclusive") ? "exclusive"
-          : cat.includes("shared") ? "shared" : cat;
-        const byCat = (rules || []).find((r: any) => r.scope === normalized);
+      // Priority 3: remaining category rules (normally exclusive).
+      if (normalizedCategory) {
+        const byCat = (rules || []).find((r: any) => r.scope === normalizedCategory);
         if (byCat) return Number(byCat.default_traffic_gb) || 0;
       }
       // Priority 4: scope=all
