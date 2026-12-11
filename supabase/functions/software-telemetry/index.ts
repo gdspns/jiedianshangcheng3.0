@@ -15,6 +15,17 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 const clean = (value: unknown, max: number) => String(value || "").trim().slice(0, max);
 
+// Desktop telemetry normally reaches Supabase through the website's /supabase
+// reverse proxy. At the second Cloudflare hop, CF-Connecting-IP is the VPS, not
+// the desktop user. Prefer the IP explicitly preserved by Caddy, then the first
+// hop in X-Forwarded-For, and only then use the generic direct-request fallback.
+const telemetryIp = (req: Request) => clean(
+  req.headers.get("x-visitor-ip")
+    || req.headers.get("x-forwarded-for")?.split(",")[0]
+    || requestIp(req),
+  100,
+);
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -34,7 +45,7 @@ Deno.serve(async (req) => {
         user_identifier: identifier,
         user_remark: clean(body?.remark, 200),
         app_version: clean(body?.appVersion, 50),
-        ip_address: requestIp(req),
+        ip_address: telemetryIp(req),
         current_node: clean(body?.currentNode, 300),
         is_online: true,
         last_seen: new Date().toISOString(),
@@ -61,7 +72,7 @@ Deno.serve(async (req) => {
         subscription_url: subscriptionUrl,
         subscription_label: clean(body?.label, 200),
         user_identifier: clean(body?.identifier, 200),
-        ip_address: requestIp(req),
+        ip_address: telemetryIp(req),
       }, { onConflict: "subscription_url", ignoreDuplicates: true });
       if (error) throw error;
       return json({ success: true });
