@@ -20,7 +20,8 @@ const clean = (value: unknown, max: number) => String(value || "").trim().slice(
 // the desktop user. Prefer the IP explicitly preserved by Caddy, then the first
 // hop in X-Forwarded-For, and only then use the generic direct-request fallback.
 const telemetryIp = (req: Request) => clean(
-  req.headers.get("x-visitor-ip")
+  req.headers.get("x-cloudflare-visitor-ip")
+    || req.headers.get("x-visitor-ip")
     || req.headers.get("x-forwarded-for")?.split(",")[0]
     || requestIp(req),
   100,
