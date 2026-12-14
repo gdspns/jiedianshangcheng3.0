@@ -794,19 +794,21 @@ Deno.serve(async (req) => {
           : String(planCategory).toLowerCase().includes("shared") ? "shared"
           : String(planCategory).toLowerCase())
         : "";
-      // Shared packages keep their shared quota even when their inbound belongs
-      // to a region that has a larger exclusive/default allowance.
-      if (normalizedCategory === "shared") {
-        const sharedRule = (rules || []).find((r: any) => r.scope === "shared");
-        if (sharedRule) return Number(sharedRule.default_traffic_gb) || 0;
+      // A category rule bound to a region is more specific than the plain
+      // region rule (e.g. America shared 30GB vs America exclusive 50GB).
+      if (normalizedCategory) {
+        const regionalCategory = (rules || []).find((r: any) =>
+          r.scope === normalizedCategory && r.region_id && regionIds.includes(r.region_id)
+        );
+        if (regionalCategory) return Number(regionalCategory.default_traffic_gb) || 0;
       }
       // Priority 2: scope=region with matching region (from exact inbound mapping,
       // plan mapping or, as a last resort, the inbound remark).
       const byRegion = (rules || []).find((r: any) => r.scope === "region" && r.region_id && regionIds.includes(r.region_id));
       if (byRegion) return Number(byRegion.default_traffic_gb) || 0;
-      // Priority 3: remaining category rules (normally exclusive).
+      // Priority 3: unbound/global category rules.
       if (normalizedCategory) {
-        const byCat = (rules || []).find((r: any) => r.scope === normalizedCategory);
+        const byCat = (rules || []).find((r: any) => r.scope === normalizedCategory && !r.region_id);
         if (byCat) return Number(byCat.default_traffic_gb) || 0;
       }
       // Priority 4: scope=all
@@ -814,9 +816,9 @@ Deno.serve(async (req) => {
       if (byAll) return Number(byAll.default_traffic_gb) || 0;
       // Priority 5: for orphan clients without plan info, fall back to the
       // generic exclusive rule (default behavior), then shared.
-      const byExc = (rules || []).find((r: any) => r.scope === "exclusive");
+      const byExc = (rules || []).find((r: any) => r.scope === "exclusive" && !r.region_id);
       if (byExc) return Number(byExc.default_traffic_gb) || 0;
-      const byShr = (rules || []).find((r: any) => r.scope === "shared");
+      const byShr = (rules || []).find((r: any) => r.scope === "shared" && !r.region_id);
       if (byShr) return Number(byShr.default_traffic_gb) || 0;
       // Fallback: original baseline recorded at purchase
       return Number(rec.default_traffic_gb) || 0;

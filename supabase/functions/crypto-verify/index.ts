@@ -49,27 +49,31 @@ async function resolveRenewalDefaultGB(supabase: any, uuid: string, inboundRemar
   }
   if (inboundRemark) {
     for (const r of regionsList || []) if (r?.name && inboundRemark.includes(String(r.name)) && !regionIds.includes(r.id)) regionIds.push(r.id);
-    if (!planCategory) {
-      const lower = inboundRemark.toLowerCase();
-      if (lower.includes("共享") || lower.includes("shared")) planCategory = "shared";
-      else if (lower.includes("独享") || lower.includes("exclusive")) planCategory = "exclusive";
-    }
+    const lower = inboundRemark.toLowerCase();
+    if (lower.includes("共享") || lower.includes("shared")) planCategory = "shared";
+    else if (lower.includes("独享") || lower.includes("exclusive")) planCategory = "exclusive";
   }
   const byPlan = (rules || []).find((r: any) => r.scope === "plan" && r.plan_id && r.plan_id === rec?.plan_id);
   if (byPlan) return Number(byPlan.default_traffic_gb) || 0;
+  if (planCategory) {
+    const cat = String(planCategory).toLowerCase();
+    const normalized = cat.includes("exclusive") ? "exclusive" : cat.includes("shared") ? "shared" : cat;
+    const regionalCategory = (rules || []).find((r: any) => r.scope === normalized && r.region_id && regionIds.includes(r.region_id));
+    if (regionalCategory) return Number(regionalCategory.default_traffic_gb) || 0;
+  }
   const byRegion = (rules || []).find((r: any) => r.scope === "region" && r.region_id && regionIds.includes(r.region_id));
   if (byRegion) return Number(byRegion.default_traffic_gb) || 0;
   if (planCategory) {
     const cat = String(planCategory).toLowerCase();
     const normalized = cat.includes("exclusive") ? "exclusive" : cat.includes("shared") ? "shared" : cat;
-    const byCat = (rules || []).find((r: any) => r.scope === normalized);
+    const byCat = (rules || []).find((r: any) => r.scope === normalized && !r.region_id);
     if (byCat) return Number(byCat.default_traffic_gb) || 0;
   }
   const byAll = (rules || []).find((r: any) => r.scope === "all");
   if (byAll) return Number(byAll.default_traffic_gb) || 0;
-  const byExc = (rules || []).find((r: any) => r.scope === "exclusive");
+  const byExc = (rules || []).find((r: any) => r.scope === "exclusive" && !r.region_id);
   if (byExc) return Number(byExc.default_traffic_gb) || 0;
-  const byShr = (rules || []).find((r: any) => r.scope === "shared");
+  const byShr = (rules || []).find((r: any) => r.scope === "shared" && !r.region_id);
   if (byShr) return Number(byShr.default_traffic_gb) || 0;
   return Number(rec?.default_traffic_gb) || 0;
 }

@@ -1542,7 +1542,7 @@ export default function AdminDashboard() {
                     </button>
                   </div>
                   <p className="text-xs text-muted-foreground mb-3">
-                    优先级：①指定地区 &gt; ②独享/共享分类 &gt; ③全部 &gt; ④购买时记录的原始 GB。设为 0 表示无限制（不会被重置）。修改后立即生效。
+                    优先级：①套餐 &gt; ②地区内的独享/共享 &gt; ③指定地区 &gt; ④全局独享/共享 &gt; ⑤全部 &gt; ⑥购买时记录的原始 GB。独享/共享可关联地区，留空时才对所有地区生效。
                   </p>
                   {trafficRules.length === 0 ? (
                     <div className="text-sm text-muted-foreground bg-muted/40 rounded-lg p-4 text-center">
@@ -1558,8 +1558,9 @@ export default function AdminDashboard() {
                               value={r.scope}
                               onChange={async (e) => {
                                 const scope = e.target.value;
-                                setTrafficRules((prev) => prev.map((x) => x.id === r.id ? { ...x, scope, region_id: scope === "region" ? x.region_id : null } : x));
-                                await adminUpdateTrafficRule(token, { id: r.id, scope, region_id: scope === "region" ? r.region_id : null });
+                                const keepRegion = scope === "region" || scope === "exclusive" || scope === "shared";
+                                setTrafficRules((prev) => prev.map((x) => x.id === r.id ? { ...x, scope, region_id: keepRegion ? x.region_id : null } : x));
+                                await adminUpdateTrafficRule(token, { id: r.id, scope, region_id: keepRegion ? r.region_id : null });
                               }}
                               className="w-full bg-background border border-border rounded-md px-2 py-1.5 text-sm">
                               <option value="all">全部</option>
@@ -1569,10 +1570,10 @@ export default function AdminDashboard() {
                             </select>
                           </div>
                           <div className="col-span-12 sm:col-span-4">
-                            <label className="text-xs text-muted-foreground">关联地区（仅 范围=指定地区 时生效）</label>
+                            <label className="text-xs text-muted-foreground">关联地区（独享/共享可限定地区）</label>
                             <select
                               value={r.region_id || ""}
-                              disabled={r.scope !== "region"}
+                              disabled={!(["region", "exclusive", "shared"].includes(r.scope))}
                               onChange={async (e) => {
                                 const region_id = e.target.value || null;
                                 setTrafficRules((prev) => prev.map((x) => x.id === r.id ? { ...x, region_id } : x));
