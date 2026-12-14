@@ -14,6 +14,7 @@ import SoftwareTelemetryPanel from "@/components/SoftwareTelemetryPanel";
 import { publicImageUrl } from "@/lib/publicImage";
 import { siteBackgroundOptions, type SiteBackgroundTemplate } from "@/lib/siteBackground";
 import { adminPersonalPaymentMonitor } from "@/lib/api";
+import { adminUploadPaymentQr, adminDeletePaymentQr } from "@/lib/api";
 import { Smartphone } from "lucide-react";
 
 interface Tutorial {
@@ -1772,6 +1773,14 @@ export default function AdminDashboard() {
                     <div key={platform} className="bg-muted p-4 rounded-xl border border-border space-y-3">
                       <label className="flex items-center gap-2 font-bold"><input type="checkbox" checked={config[enabledKey]} onChange={e => setConfig({ ...config, [enabledKey]: e.target.checked })} className="w-5 h-5" />启用个人{label}收款</label>
                       <input value={config[qrKey]} onChange={e => setConfig({ ...config, [qrKey]: e.target.value })} placeholder={`${label}个人收款码图片 HTTPS 地址`} className="w-full border border-input p-2 rounded-lg bg-background text-sm" />
+                      {config[qrKey] && <div className="flex justify-center rounded-lg border border-border bg-background p-3"><img src={config[qrKey].startsWith('/') ? config[qrKey] : publicImageUrl(config[qrKey])} alt={`${label}收款码预览`} className="w-40 h-40 object-contain rounded" /></div>}
+                      <div className="grid grid-cols-2 gap-2">
+                        <label className="cursor-pointer text-center border border-client-primary text-client-primary py-2 rounded-lg font-bold">
+                          上传收款码
+                          <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={async e => { const file = e.target.files?.[0]; e.target.value = ''; if (!file) return; try { const result = await adminUploadPaymentQr(token, platform, file); const next = { ...config, [qrKey]: result.path }; setConfig(next); await saveAdminConfig(token, next); alert(`${label}收款码上传并保存成功`); } catch (err: any) { alert(err.message || '上传失败'); } }} />
+                        </label>
+                        <button type="button" disabled={!config[qrKey]} onClick={async () => { if (!confirm(`确定删除${label}收款码？`)) return; try { await adminDeletePaymentQr(token, platform); const next = { ...config, [qrKey]: '' }; setConfig(next); await saveAdminConfig(token, next); } catch (err: any) { alert(err.message || '删除失败'); } }} className="border border-destructive text-destructive py-2 rounded-lg font-bold disabled:opacity-40">删除收款码</button>
+                      </div>
                       <button type="button" onClick={async () => { try { const result = await adminPersonalPaymentMonitor(token, 'admin-generate-code', platform); const bindingText = `IP520|${window.location.origin}|${platform}|${result.code}`; await navigator.clipboard?.writeText(bindingText); window.prompt(`绑定信息已复制。请在 IP520 收款监听的“设备绑定码”中粘贴（10分钟有效）`, bindingText); } catch (e: any) { alert(e.message); } }} className="w-full border border-client-primary text-client-primary py-2 rounded-lg font-bold">生成注册码并绑定当前域名</button>
                     </div>
                   ))}

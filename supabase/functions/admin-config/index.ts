@@ -27,6 +27,33 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
+    if (action === "upload-payment-qr") {
+      const platform = String(config?.platform || "");
+      const mimeType = String(config?.mimeType || "").toLowerCase();
+      const base64 = String(config?.base64 || "");
+      if (!["alipay", "wechat"].includes(platform) || !["image/png", "image/jpeg", "image/webp"].includes(mimeType)) {
+        return new Response(JSON.stringify({ error: "只支持 PNG、JPG 或 WEBP 收款码图片" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+      if (!bytes.length || bytes.length > 3 * 1024 * 1024) {
+        return new Response(JSON.stringify({ error: "收款码图片不能为空且不能超过 3MB" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const extension = mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : "jpg";
+      const objectPath = `personal-qr/${platform}-${configId}.${extension}`;
+      const { error } = await supabase.storage.from("payment-assets").upload(objectPath, bytes, { contentType: mimeType, upsert: true, cacheControl: "60" });
+      if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ path: `/supabase/storage/v1/object/public/payment-assets/${objectPath}?v=${Date.now()}` }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
+    if (action === "delete-payment-qr") {
+      const platform = String(config?.platform || "");
+      if (!["alipay", "wechat"].includes(platform)) return new Response(JSON.stringify({ error: "支付平台无效" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const { data: files } = await supabase.storage.from("payment-assets").list("personal-qr", { search: `${platform}-${configId}.` });
+      const paths = (files || []).map((file) => `personal-qr/${file.name}`).filter((path) => path.includes(`${platform}-${configId}.`));
+      if (paths.length) await supabase.storage.from("payment-assets").remove(paths);
+      return new Response(JSON.stringify({ success: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
     if (action === "get") {
       const { data, error } = await supabase
         .from("admin_config")

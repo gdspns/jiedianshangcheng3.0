@@ -42,6 +42,20 @@ export async function adminPersonalPaymentMonitor(token: string, action: "admin-
   return callEdgeFunction("personal-payment-monitor", { action, token, platform });
 }
 
+export async function adminUploadPaymentQr(token: string, platform: "alipay" | "wechat", file: File) {
+  const base64 = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || "").split(",")[1] || "");
+    reader.onerror = () => reject(new Error("读取收款码图片失败"));
+    reader.readAsDataURL(file);
+  });
+  return callEdgeFunction("admin-config", { action: "upload-payment-qr", token, config: { platform, mimeType: file.type, base64 } });
+}
+
+export async function adminDeletePaymentQr(token: string, platform: "alipay" | "wechat") {
+  return callEdgeFunction("admin-config", { action: "delete-payment-qr", token, config: { platform } });
+}
+
 export async function exportAdminSettings(token: string, scope: "settings" | "full" = "settings") {
   return callEdgeFunction("admin-backup", { action: "backup", scope, token });
 }
