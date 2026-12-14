@@ -3,11 +3,9 @@ http://{{APEX_DOMAIN}}, https://{{APEX_DOMAIN}} {
   redir https://{{WWW_DOMAIN}}{uri} permanent
 }
 
-http://{{WWW_DOMAIN}} {
-  redir https://{{WWW_DOMAIN}}{uri} permanent
-}
-
-https://{{WWW_DOMAIN}} {
+# Cloudflare may connect to the origin over HTTP even when the visitor uses
+# HTTPS, so the canonical www host must serve both schemes to avoid a loop.
+http://{{WWW_DOMAIN}}, https://{{WWW_DOMAIN}} {
   encode zstd gzip
 
   header {
