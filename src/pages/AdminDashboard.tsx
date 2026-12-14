@@ -1767,8 +1767,9 @@ export default function AdminDashboard() {
 
               {/* 个人收款码 */}
               <div className="bg-card p-6 rounded-2xl shadow-sm border border-border">
-                <h2 className="text-xl font-bold mb-2 flex items-center text-client-primary border-b border-border pb-3">
-                  <Smartphone className="w-5 h-5 mr-2" /> 个人收款码（IP520 收款监听）
+                <h2 className="text-xl font-bold mb-2 flex flex-wrap items-center gap-2 text-client-primary border-b border-border pb-3">
+                  <span className="inline-flex items-center"><Smartphone className="w-5 h-5 mr-2" />个人收款码（IP520 收款监听）</span>
+                  <a href="https://xz.ip520.top/windows/monitor-latest.apk" className="ml-auto inline-flex items-center rounded-lg bg-client-primary px-4 py-2 text-sm font-bold text-client-primary-foreground hover:opacity-90">安卓客户端收款监听</a>
                 </h2>
                 <p className="text-xs text-muted-foreground mb-5">手机需安装并保持 IP520 收款监听在线。系统按平台、实付金额和时间唯一匹配订单；同金额存在歧义时不会自动发货。</p>
                 <label className="mb-5 flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/5 p-4 cursor-pointer">
@@ -1789,7 +1790,7 @@ export default function AdminDashboard() {
                         <button type="button" disabled={!config[qrKey]} onClick={async () => { if (!confirm(`确定删除${label}收款码？`)) return; try { await adminDeletePaymentQr(token, platform); const next = { ...config, [qrKey]: '' }; setConfig(next); await saveAdminConfig(token, next); } catch (err: any) { alert(err.message || '删除失败'); } }} className="border border-destructive text-destructive py-2 rounded-lg font-bold disabled:opacity-40">删除收款码</button>
                       </div>
                       <div className={`grid gap-2 ${personalBindingInfo[platform] ? "lg:grid-cols-[minmax(190px,0.7fr)_minmax(0,1.3fr)]" : "grid-cols-1"}`}>
-                      <button type="button" onClick={async () => { try { const result = await adminPersonalPaymentMonitor(token, 'admin-generate-code', platform); const bindingText = `IP520|${window.location.origin}|${platform}|${result.code}`; setPersonalBindingInfo(prev => ({ ...prev, [platform]: { domain: window.location.origin, code: String(result.code), text: bindingText, expiresAt: Date.now() + 600000 } })); } catch (e: any) { alert(e.message); } }} className="w-full border border-client-primary text-client-primary py-2 rounded-lg font-bold">生成注册码并绑定当前域名</button>
+                      <button type="button" onClick={async () => { try { const result = await adminPersonalPaymentMonitor(token, 'admin-generate-code', platform); const bindingText = `${window.location.origin}\n${result.code}`; setPersonalBindingInfo(prev => ({ ...prev, [platform]: { domain: window.location.origin, code: String(result.code), text: bindingText, expiresAt: Date.now() + 600000 } })); } catch (e: any) { alert(e.message); } }} className="w-full border border-client-primary text-client-primary py-2 rounded-lg font-bold">生成注册码并绑定当前域名</button>
                       {personalBindingInfo[platform] && <div className="rounded-lg border border-client-primary/30 bg-background p-3 text-sm space-y-2">
                         <div className="break-all"><span className="text-muted-foreground">当前域名：</span>{personalBindingInfo[platform]!.domain}</div>
                         <div className="flex items-center justify-between gap-3"><span><span className="text-muted-foreground">注册码：</span><strong className="text-lg tracking-wider">{personalBindingInfo[platform]!.code}</strong></span><button type="button" onClick={async () => { await navigator.clipboard.writeText(personalBindingInfo[platform]!.text); }} className="shrink-0 bg-client-primary text-client-primary-foreground px-4 py-2 rounded-lg font-bold">复制绑定信息</button></div>

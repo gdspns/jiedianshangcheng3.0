@@ -2420,7 +2420,7 @@ export default function ClientPortal() {
                             <span className="block text-xs text-muted-foreground">≈ ¥{checkoutData.price}</span>
                           </>
                         ) : (
-                          <span className="text-2xl font-extrabold text-client-primary">¥{checkoutData.price}</span>
+                          <span className="text-2xl font-extrabold text-client-primary">¥{(payableAmount ?? checkoutData.price).toFixed(2)}</span>
                         )}
                       </div>
                     </div>
