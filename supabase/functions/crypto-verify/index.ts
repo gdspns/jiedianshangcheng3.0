@@ -48,7 +48,13 @@ async function resolveRenewalDefaultGB(supabase: any, uuid: string, inboundRemar
     for (const rid of planRegionMap.get(rec.plan_id)!) if (!regionIds.includes(rid)) regionIds.push(rid);
   }
   if (inboundRemark) {
-    for (const r of regionsList || []) if (r?.name && inboundRemark.includes(String(r.name)) && !regionIds.includes(r.id)) regionIds.push(r.id);
+    for (const r of regionsList || []) {
+      const name = String(r?.name || "").trim().toLowerCase();
+      const text = String(inboundRemark).trim().toLowerCase();
+      const keyword = name.replace(/(家宽|住宅|节点|线路|地区|宽带|机房)+$/g, "").trim();
+      const matches = !!name && (text.includes(name) || (keyword.length >= 2 && text.includes(keyword)));
+      if (matches && !regionIds.includes(r.id)) regionIds.push(r.id);
+    }
     const lower = inboundRemark.toLowerCase();
     if (lower.includes("共享") || lower.includes("shared")) planCategory = "shared";
     else if (lower.includes("独享") || lower.includes("exclusive")) planCategory = "exclusive";

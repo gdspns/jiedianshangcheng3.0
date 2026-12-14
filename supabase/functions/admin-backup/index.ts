@@ -182,6 +182,31 @@ Deno.serve(async (req) => {
       return json({ backup: await buildBackup(supabase, configId, scope) });
     }
 
+    if (action === "latest-auto-reset-log") {
+      const { data, error } = await supabase
+        .from("cron_execution_logs")
+        .select("created_at, checked, reset_count, skipped_count, failed_count, details")
+        .eq("job_name", "auto-reset-traffic")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      let records: any[] = [];
+      if (data?.created_at) {
+        const since = new Date(new Date(data.created_at).getTime() - 120_000).toISOString();
+        const until = new Date(new Date(data.created_at).getTime() + 300_000).toISOString();
+        const { data: changed, error: changedError } = await supabase
+          .from("client_records")
+          .select("id, uuid, panel_url, inbound_id, client_email, plan_id, default_traffic_gb, last_reset_expiry, updated_at")
+          .gte("updated_at", since)
+          .lte("updated_at", until)
+          .order("updated_at", { ascending: true });
+        if (changedError) throw changedError;
+        records = changed || [];
+      }
+      return json({ log: data || null, records });
+    }
+
     if (action === "restore") {
       const version = Number(backup?.meta?.version || 0);
       if (backup?.meta?.kind !== BACKUP_KIND || ![1, BACKUP_VERSION].includes(version) || !backup?.data) {

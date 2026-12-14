@@ -260,7 +260,11 @@ async function resolveRenewalDefaultGB(supabase: any, uuid: string, inboundRemar
   if (inboundRemark) {
     const remark = String(inboundRemark);
     for (const r of regionsList || []) {
-      if (r?.name && remark.includes(String(r.name)) && !regionIds.includes(r.id)) regionIds.push(r.id);
+      const name = String(r?.name || "").trim().toLowerCase();
+      const text = remark.trim().toLowerCase();
+      const keyword = name.replace(/(家宽|住宅|节点|线路|地区|宽带|机房)+$/g, "").trim();
+      const matches = !!name && (text.includes(name) || (keyword.length >= 2 && text.includes(keyword)));
+      if (matches && !regionIds.includes(r.id)) regionIds.push(r.id);
     }
     // Always trust the client's current inbound category over a stale
     // historical plan association.

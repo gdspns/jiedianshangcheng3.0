@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { verifyAdminToken } from "../_shared/admin-security.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -114,11 +115,12 @@ async function resetClientToDefault(
   email: string,
   isSocks5: boolean,
   defaultBytes: number,
+  resetCounters = true,
 ): Promise<boolean> {
   const baseUrl = panelUrl.replace(/\/+$/, "");
 
   // 1) Reset traffic counters for this specific client (standard protocols)
-  if (!isSocks5 && email) {
+  if (resetCounters && !isSocks5 && email) {
     try {
       await fetchUnsafe(`${baseUrl}/panel/api/inbounds/${inbound.id}/resetClientTraffic/${encodeURIComponent(email)}`, {
         method: "POST",
@@ -136,16 +138,23 @@ async function resetClientToDefault(
   if (isSocks5) {
     // SOCKS5: counters live on inbound itself
     newTotal = defaultBytes;
-    newUp = 0;
-    newDown = 0;
+    if (resetCounters) {
+      newUp = 0;
+      newDown = 0;
+    }
   } else {
     let found = false;
     for (const c of settings.clients || []) {
       if (c.email === email) {
         c.totalGB = defaultBytes;
-        // Re-enable client — 3x-ui auto-disables clients when traffic exceeds limit.
-        // Resetting totalGB alone does NOT flip enable back to true.
-        c.enable = true;
+        // A normal monthly reset starts fresh. A rule-only reconciliation keeps
+        // counters intact and only enables the client when it remains under the
+        // corrected limit.
+        const statKeys = [c.email, c.id, c.password, c.pass, email]
+          .filter((v: any): v is string => typeof v === "string" && v.length > 0);
+        const stats = inbound.clientStats?.find((s: any) => statKeys.includes(String(s?.email || "")));
+        const used = trafficUsedBytes(stats?.up, stats?.down);
+        c.enable = resetCounters || defaultBytes <= 0 || used < defaultBytes;
         found = true;
         break;
       }
@@ -579,6 +588,22 @@ Deno.serve(async (req) => {
     let body: any = {};
     try { body = await req.json(); } catch {}
 
+    if (body?.reconcileDefaultOnly === true) {
+      const adminId = await verifyAdminToken(body?.token);
+      if (!adminId) {
+        return new Response(JSON.stringify({ error: "未授权" }), {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (!body?.uuid || typeof body.uuid !== "string") {
+        return new Response(JSON.stringify({ error: "缺少 UUID" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
     if (body?.enforceQuota === true) {
       const triggerSource = body?.source === "cron" ? "cron" : "manual";
       const result = await enforceQuotaOnAllPanels(supabase, triggerSource);
@@ -727,6 +752,17 @@ Deno.serve(async (req) => {
     const regionNameList: { id: string; name: string }[] = (regionsList || [])
       .filter((r: any) => r && r.name)
       .map((r: any) => ({ id: r.id, name: String(r.name) }));
+    const regionMatchesRemark = (regionName: string, remark: string) => {
+      const name = String(regionName || "").trim().toLowerCase();
+      const text = String(remark || "").trim().toLowerCase();
+      if (!name || !text) return false;
+      if (text.includes(name)) return true;
+      // Admin names such as "美国家宽" and live inbound remarks such as
+      // "美国住宅独享8" describe the same region. Match the stable country
+      // portion while still requiring at least two characters.
+      const keyword = name.replace(/(家宽|住宅|节点|线路|地区|宽带|机房)+$/g, "").trim();
+      return keyword.length >= 2 && text.includes(keyword);
+    };
 
     // Resolve the client's live region from the actual panel + inbound mapping.
     // This is more reliable than historical plan records or free-form inbound
@@ -768,11 +804,14 @@ Deno.serve(async (req) => {
       // records may point at an old plan whose plan_regions no longer matches
       // the client's actual inbound; keeping both would let a stale 80GB region
       // rule override the current 50GB exclusive rule.
-      if (!mappedRegion && inboundRemark) {
+      // A recognizable country in the live inbound remark overrides stale
+      // historical/mapping data. This also handles renamed labels such as
+      // "美国家宽" (admin) versus "美国住宅独享" (3x-ui).
+      if (inboundRemark) {
         const rk = String(inboundRemark);
         const inferredRegionIds: string[] = [];
         for (const r of regionNameList) {
-          if (r.name && rk.includes(r.name)) inferredRegionIds.push(r.id);
+          if (regionMatchesRemark(r.name, rk)) inferredRegionIds.push(r.id);
         }
         if (inferredRegionIds.length > 0) {
           regionIds.splice(0, regionIds.length, ...inferredRegionIds);
@@ -855,6 +894,15 @@ Deno.serve(async (req) => {
       const effectiveGB = resolveDefaultGB(rec, found.inbound?.remark || "");
       // Skip "unlimited" (0) — no point resetting to unlimited
       if (effectiveGB <= 0) { results.push({ uuid: rec.uuid, skipped: "unlimited" }); continue; }
+
+      if (body?.reconcileDefaultOnly === true) {
+        const corrected = await resetClientToDefault(
+          rec.panel_url, cookie, found.inbound, found.settings,
+          found.email, rec.is_socks5, effectiveGB * GB, false,
+        );
+        results.push({ uuid: rec.uuid, reconciled: corrected, gb: effectiveGB, preservedUsage: true });
+        continue;
+      }
 
       const expiry = found.expiryTime || 0;
       async function pushSkipWithQuotaCheck(reason: string) {
