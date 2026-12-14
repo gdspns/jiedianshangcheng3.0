@@ -262,11 +262,11 @@ async function resolveRenewalDefaultGB(supabase: any, uuid: string, inboundRemar
     for (const r of regionsList || []) {
       if (r?.name && remark.includes(String(r.name)) && !regionIds.includes(r.id)) regionIds.push(r.id);
     }
-    if (!planCategory) {
-      const lower = remark.toLowerCase();
-      if (lower.includes("共享") || lower.includes("shared")) planCategory = "shared";
-      else if (lower.includes("独享") || lower.includes("exclusive")) planCategory = "exclusive";
-    }
+    // Always trust the client's current inbound category over a stale
+    // historical plan association.
+    const lower = remark.toLowerCase();
+    if (lower.includes("共享") || lower.includes("shared")) planCategory = "shared";
+    else if (lower.includes("独享") || lower.includes("exclusive")) planCategory = "exclusive";
   }
 
   const byPlan = (rules || []).find((r: any) => r.scope === "plan" && r.plan_id && r.plan_id === rec?.plan_id);

@@ -778,8 +778,10 @@ Deno.serve(async (req) => {
           regionIds.splice(0, regionIds.length, ...inferredRegionIds);
         }
       }
-      // Fallback category inference from inbound remark text (e.g. "美国住宅共享224" -> shared)
-      if (!planCategory && inboundRemark) {
+      // The live inbound is authoritative for category as well. Historical
+      // client_records may still reference an old shared/exclusive plan after
+      // the client has been moved to another inbound.
+      if (inboundRemark) {
         const rk = String(inboundRemark).toLowerCase();
         if (rk.includes("共享") || rk.includes("shared")) planCategory = "shared";
         else if (rk.includes("独享") || rk.includes("exclusive")) planCategory = "exclusive";
