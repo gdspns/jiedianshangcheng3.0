@@ -103,7 +103,6 @@ export default function LandingPage() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [heroImageReady, setHeroImageReady] = useState(false);
   const [faqs, setFaqs] = useState<{ q: string; a: string }[]>([...defaultFaqs, ...networkFaqs]);
-  const [activeSeoTopic, setActiveSeoTopic] = useState<(typeof seoTopics)[number] | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -149,7 +148,6 @@ export default function LandingPage() {
     setActiveFaq(activeFaq === index ? null : index);
   };
 
-  const closeSeoTopic = () => setActiveSeoTopic(null);
 
   return (
     <>
@@ -620,29 +618,8 @@ export default function LandingPage() {
                 <span>{guide.title}</span>
               </Link>
             ))}
-            {seoTopics.filter((topic) => !guideSlugByTitle.has(topic.title)).map((topic, i) => (
-              <button key={i} type="button" className="lp-seo-topic-title" onClick={() => setActiveSeoTopic(topic)}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                  <path d="M14 2v6h6" />
-                  <path d="M8 13h8" />
-                  <path d="M8 17h6" />
-                </svg>
-                <span>{topic.title}</span>
-              </button>
-            ))}
           </div>
         </section>
-
-        {activeSeoTopic && (
-          <div className="lp-seo-topic-modal-backdrop" onClick={closeSeoTopic}>
-            <div className="lp-seo-topic-modal" role="dialog" aria-modal="true" aria-labelledby="seo-topic-title" onClick={(e) => e.stopPropagation()}>
-              <button type="button" className="lp-seo-topic-modal-close" onClick={closeSeoTopic} aria-label="关闭">×</button>
-              <h3 id="seo-topic-title">{activeSeoTopic.title}</h3>
-              <p>{activeSeoTopic.answer}</p>
-            </div>
-          </div>
-        )}
 
         {/* Footer */}
         <footer className="lp-footer">

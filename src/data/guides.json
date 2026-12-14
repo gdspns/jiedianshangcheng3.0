@@ -118,5 +118,221 @@
       {"heading": "检查 DNS", "content": "DNS 解析路径不一致可能造成站点无法打开或地区判断异常。TUN 模式下确认 DNS 已由客户端接管；系统代理模式下则检查系统和浏览器的安全 DNS 设置。"},
       {"heading": "检查应用实际请求", "content": "分别在浏览器、终端和目标客户端中发起测试。遇到失败时记录错误码和时间，再检查分流规则、本地端口、防火墙与其他代理软件是否冲突。"}
     ]
+  },
+  {
+    "slug": "claude-account-risk-guide",
+    "title": "Claude 账号频繁验证：稳定登录环境与安全使用指南",
+    "description": "Claude 账号频繁验证或登录异常时，从设备、网络、Cookie、地区一致性和使用频率逐项排查。",
+    "keywords": ["Claude频繁验证", "Claude账号安全", "Claude登录异常"],
+    "intro": "账号异常通常不是单一因素造成。短时间跨地区登录、多人共用出口、设备与浏览器频繁变化，都可能增加额外验证。",
+    "sections": [
+      {"heading": "保持常用环境稳定", "content": "尽量固定设备、浏览器和常用地区，保留正常 Cookie，不要短时间在相距很远的地区反复登录。开启官方提供的账号安全功能并妥善保存恢复方式。"},
+      {"heading": "控制异常操作频率", "content": "连续登录失败、快速重复请求或多人共用账号都会增加安全风险。出现验证时应先停止重复尝试，检查官方通知和登录记录。"},
+      {"heading": "网络只是排查的一部分", "content": "稳定网络有助于减少会话中断，但不能替代账号安全管理。若账号被限制，应按平台官方流程申诉，不要通过频繁更换环境继续尝试。"}
+    ]
+  },
+  {
+    "slug": "chatgpt-plus-payment-network",
+    "title": "ChatGPT Plus 订阅失败：支付与网络环境排查",
+    "description": "ChatGPT Plus 订阅失败时，检查支付方式、账单地区、账号状态、浏览器会话和网络地区。",
+    "keywords": ["ChatGPT Plus订阅失败", "ChatGPT支付失败", "ChatGPT风控"],
+    "intro": "Plus 支付失败可能来自卡片、账单地址、账号状态或地区不一致，不能仅凭报错判断为网络问题。",
+    "sections": [
+      {"heading": "先核对付款资料", "content": "确认支付方式受支持、余额正常、账单地址填写准确，并查看发卡机构是否拦截跨境交易。不要在短时间连续提交相同支付请求。"},
+      {"heading": "保持账号与地区一致", "content": "账号常用地区、账单地区和当前网络地区出现明显冲突时，可能触发额外审核。使用长期稳定的常用环境完成操作。"},
+      {"heading": "区分支付失败和账号限制", "content": "保存页面错误提示和付款记录。若已经扣款但订阅未生效，应通过官方支持渠道查询，不要重复付款。"}
+    ]
+  },
+  {
+    "slug": "chatgpt-response-quality-check",
+    "title": "ChatGPT 回答质量异常：模型、会话与网络检查方法",
+    "description": "ChatGPT 回答变短或功能缺失时，检查所选模型、套餐状态、上下文、服务状态及网络连接。",
+    "keywords": ["ChatGPT回答变短", "ChatGPT模型异常", "AI回答质量"],
+    "intro": "回答质量变化不等于账号被“降智”。模型选择、提示词、会话上下文、套餐额度和服务状态都会影响输出。",
+    "sections": [
+      {"heading": "先确认模型和套餐", "content": "检查当前选择的模型、套餐是否有效以及是否达到使用额度。新建会话并使用相同提示词对比，排除旧会话上下文干扰。"},
+      {"heading": "检查官方服务状态", "content": "平台高峰或服务故障可能造成响应变慢和功能暂时不可用。先查看官方状态页，再判断是否需要调整本地网络。"},
+      {"heading": "做可重复的对比测试", "content": "使用固定问题分别测试不同时间、模型和会话，记录结果。只有网络错误、地区提示或功能缺失与出口变化明显相关时，才应重点检查网络环境。"}
+    ]
+  },
+  {
+    "slug": "openai-api-timeout",
+    "title": "OpenAI API 频繁超时：连接、重试与并发优化",
+    "description": "OpenAI API 超时可从 DNS、TLS、代理链路、连接复用、重试策略和并发限制进行排查。",
+    "keywords": ["OpenAI API超时", "API连接失败", "API重试"],
+    "intro": "API 超时可能发生在 DNS、TCP、TLS 或响应读取阶段。应用端应记录阶段和耗时，而不是对所有失败无限重试。",
+    "sections": [
+      {"heading": "记录状态码与耗时", "content": "区分连接超时、读取超时、429 配额限制和服务端错误。记录请求时间、模型、状态码和重试次数，才能定位真实瓶颈。"},
+      {"heading": "使用有限重试", "content": "对可重试错误采用指数退避和随机抖动，并设置最大次数。避免所有请求同时重试形成流量尖峰。"},
+      {"heading": "优化网络与连接复用", "content": "使用稳定出口和正确 DNS，启用 HTTP 连接复用，并根据业务合理设置连接与读取超时。生产环境还应配置监控和降级策略。"}
+    ]
+  },
+  {
+    "slug": "gemini-network-selection",
+    "title": "Gemini 稳定网络环境的选择与检查逻辑",
+    "description": "选择 Gemini 网络环境时关注地区支持、出口稳定性、DNS、账号一致性和 API 项目配置。",
+    "keywords": ["Gemini网络环境", "Gemini稳定访问", "Gemini IP"],
+    "intro": "稳定性比频繁更换更重要。应结合地区支持、长期可用性、延迟与账号环境选择网络，而不是只看一次测速结果。",
+    "sections": [
+      {"heading": "确认服务支持地区", "content": "先核对网页、订阅或 API 对应的官方支持范围。不同产品可能采用不同地区政策，网络可连接不代表账号一定具备权限。"},
+      {"heading": "观察长期连接质量", "content": "连续记录延迟、丢包和失败率，优先选择长期稳定的出口。不要仅凭一次延迟数字判断节点质量。"},
+      {"heading": "统一账号与设备信号", "content": "让账号常用地区、系统时区和浏览器语言保持合理一致，并避免多个无关账号频繁共享同一不稳定环境。"}
+    ]
+  },
+  {
+    "slug": "mac-linux-terminal-proxy",
+    "title": "macOS 与 Ubuntu 终端代理不生效的排查方法",
+    "description": "macOS、Ubuntu 图形应用能联网但终端代理不生效时，检查环境变量、Shell、服务进程与 TUN 配置。",
+    "keywords": ["mac终端代理", "Ubuntu代理", "终端代理不生效"],
+    "intro": "图形界面的系统代理通常不会自动传递给所有 Shell、sudo 命令、后台服务或容器，因此会出现浏览器正常而终端失败。",
+    "sections": [
+      {"heading": "检查当前 Shell 环境", "content": "查看 HTTP_PROXY、HTTPS_PROXY 和 ALL_PROXY 是否在当前终端生效。修改配置文件后需要重新加载 Shell 或打开新终端。"},
+      {"heading": "区分用户进程与系统服务", "content": "sudo、launchd、systemd、Docker 和远程开发进程可能拥有独立环境。应按各自文档配置代理，避免把账号密码直接写入公共脚本。"},
+      {"heading": "需要全局覆盖时使用 TUN", "content": "如果多个应用无法逐一配置，可使用兼容的 TUN 模式统一接管，但要检查路由、DNS 和本地局域网规则，避免影响内网访问。"}
+    ]
+  },
+  {
+    "slug": "facebook-account-network",
+    "title": "Facebook 跨境账号异常验证与登录环境排查",
+    "description": "Facebook 跨境账号出现异常验证时，检查设备、登录地区、权限、操作频率和网络稳定性。",
+    "keywords": ["Facebook异常验证", "Facebook跨境账号", "Facebook登录环境"],
+    "intro": "平台会综合设备、位置、账号历史和行为判断风险。规范权限与登录流程，比单纯更换网络更重要。",
+    "sections": [
+      {"heading": "减少环境跳变", "content": "固定常用设备和运营地区，避免多人共享主管理员账号。异地团队应使用平台提供的角色和企业管理工具分配权限。"},
+      {"heading": "控制操作节奏", "content": "新账号短时间大量加好友、发帖或修改资料容易触发审核。按照真实业务节奏逐步完善账号，并开启多因素认证。"},
+      {"heading": "出现限制时保存证据", "content": "记录错误页面、时间和登录设备，通过官方安全中心检查登录历史并完成申诉，不要连续重复提交。"}
+    ]
+  },
+  {
+    "slug": "instagram-reels-network",
+    "title": "Instagram Reels 跨境账号网络与内容定位指南",
+    "description": "Instagram Reels 运营应保持账号定位、设备和网络地区稳定，并结合内容质量分析触达变化。",
+    "keywords": ["Instagram Reels限流", "Instagram网络环境", "跨境账号"],
+    "intro": "触达变化通常由内容质量、账号历史、受众互动和环境稳定性共同造成，不能把所有波动都归因于网络。",
+    "sections": [
+      {"heading": "稳定账号定位", "content": "围绕明确市场持续发布内容，保持语言、发布时间和互动对象一致。频繁改变国家和内容方向会削弱账号信号。"},
+      {"heading": "规范登录环境", "content": "使用固定设备和长期稳定的常用地区，团队成员通过正式权限协作，减少多人跨地区共用密码。"},
+      {"heading": "用数据分析触达", "content": "查看完播率、互动率、受众地区和违规提醒。先优化内容与发布时间，再结合登录异常判断网络是否需要排查。"}
+    ]
+  },
+  {
+    "slug": "youtube-shorts-network",
+    "title": "YouTube Shorts 海外内容发布的网络环境建议",
+    "description": "YouTube Shorts 海外发布应稳定管理账号地区、设备权限、上传链路和频道内容定位。",
+    "keywords": ["YouTube Shorts", "YouTube海外发布", "YouTube网络环境"],
+    "intro": "YouTube 推荐主要依赖内容和观众反馈，但不稳定的登录及上传环境可能导致验证、上传中断和后台安全提醒。",
+    "sections": [
+      {"heading": "使用频道权限协作", "content": "团队成员应使用官方频道权限，避免共享主账号密码。开启多因素认证并定期核对登录设备。"},
+      {"heading": "保证上传链路稳定", "content": "视频上传需要较长的连续连接，应关注上行带宽、丢包和断线重连能力，避免在上传过程中频繁切换出口。"},
+      {"heading": "区分推荐和网络问题", "content": "播放量变化首先查看内容留存、点击率和受众匹配。只有出现登录验证、地区异常或上传失败时，才重点排查网络。"}
+    ]
+  },
+  {
+    "slug": "x-twitter-login-verification",
+    "title": "X（Twitter）频繁验证与登录异常排查",
+    "description": "X 账号频繁验证时，从设备、会话、地区变化、操作频率和账号安全记录进行检查。",
+    "keywords": ["Twitter频繁验证", "X登录异常", "Twitter账号安全"],
+    "intro": "频繁验证是平台检测到环境或行为变化后的安全措施。稳定设备和规范使用比反复登录更有效。",
+    "sections": [
+      {"heading": "检查登录历史", "content": "查看账号安全记录并移除未知会话，修改泄露风险密码，开启双重验证。"},
+      {"heading": "避免短期跨地区切换", "content": "保持常用设备、浏览器和地区稳定。更换设备或出差后首次登录可能需要额外验证，应预留恢复方式。"},
+      {"heading": "降低自动化风险", "content": "避免短时间高频关注、转发或发送消息。使用第三方工具前检查授权范围并遵守平台规则。"}
+    ]
+  },
+  {
+    "slug": "reddit-account-environment",
+    "title": "Reddit 新账号养护与稳定登录环境建议",
+    "description": "Reddit 新账号应按社区规则自然参与，保持稳定设备与网络，并避免高频重复发布。",
+    "keywords": ["Reddit账号", "Reddit登录环境", "Reddit发帖"],
+    "intro": "Reddit 各社区规则严格，新账号的内容相关性和互动行为通常比网络因素更重要。",
+    "sections": [
+      {"heading": "先了解社区规则", "content": "发布前阅读 Subreddit 规则和置顶内容，避免重复推广、无关链接和低质量灌水。"},
+      {"heading": "保持自然使用节奏", "content": "逐步参与讨论，不要在短时间批量注册、投票或发布相同内容。"},
+      {"heading": "稳定账号环境", "content": "固定常用设备和地区，开启账号安全设置。出现限制时通过官方渠道处理，不要重复创建账号规避处罚。"}
+    ]
+  },
+  {
+    "slug": "pinterest-login-risk",
+    "title": "Pinterest 跨境引流账号异常登录排查",
+    "description": "Pinterest 异常登录可从设备、地区、授权应用、发布频率和账号安全设置逐项检查。",
+    "keywords": ["Pinterest异常登录", "Pinterest跨境引流", "Pinterest账号安全"],
+    "intro": "账号地区、设备和操作方式频繁变化，可能触发 Pinterest 的安全验证或发布限制。",
+    "sections": [
+      {"heading": "固定运营环境", "content": "保持常用设备和目标市场稳定，团队协作采用规范的账号和权限管理。"},
+      {"heading": "检查授权工具", "content": "清理不再使用的排程或自动发布应用，确认工具来源和权限范围。"},
+      {"heading": "兼顾内容质量", "content": "重复图片、标题堆砌和低质量落地页也会影响分发。应同时检查内容与网站体验。"}
+    ]
+  },
+  {
+    "slug": "whatsapp-business-network",
+    "title": "WhatsApp Business 注册与长期在线环境建议",
+    "description": "WhatsApp Business 使用时应稳定管理号码、设备、网络和备份，减少异常验证及消息中断。",
+    "keywords": ["WhatsApp Business", "WhatsApp注册", "WhatsApp网络"],
+    "intro": "号码归属、设备状态、网络稳定性和消息行为都会影响商业账号的正常使用。",
+    "sections": [
+      {"heading": "保护号码与设备", "content": "使用可长期接收验证码的正规号码，开启两步验证并妥善保存恢复信息。"},
+      {"heading": "保持长期在线稳定", "content": "避免频繁换设备和地区，确保后台运行权限、通知和网络连接正常。"},
+      {"heading": "遵守商业消息规则", "content": "取得用户同意后发送消息，控制发送频率并提供退订方式，避免批量骚扰。"}
+    ]
+  },
+  {
+    "slug": "telegram-multiple-account-security",
+    "title": "Telegram 多账号运营的安全与网络管理",
+    "description": "Telegram 多账号管理应重视号码安全、会话权限、设备隔离和合理操作频率。",
+    "keywords": ["Telegram多账号", "Telegram账号安全", "Telegram网络"],
+    "intro": "多账号运营的重点是清晰管理号码、设备和权限，避免账号混用、未知会话和高频异常操作。",
+    "sections": [
+      {"heading": "建立账号清单", "content": "记录账号用途、负责人和恢复方式，不共享验证码，定期检查活跃会话。"},
+      {"heading": "合理隔离工作环境", "content": "不同业务账号使用清晰的设备或配置边界，防止误发和权限混乱。"},
+      {"heading": "控制自动化与群发", "content": "机器人和批量消息应遵守平台限制，设置速率上限并监控失败情况。"}
+    ]
+  },
+  {
+    "slug": "discord-community-network",
+    "title": "Discord 社群运营的账号安全与连接稳定性",
+    "description": "Discord 社群管理应规范管理员权限、机器人授权、账号安全和网络连接。",
+    "keywords": ["Discord社群运营", "Discord账号安全", "Discord连接"],
+    "intro": "社群管理涉及管理员、机器人和成员权限，连接稳定只是基础，权限与账号安全同样重要。",
+    "sections": [
+      {"heading": "最小化管理员权限", "content": "按职责分配角色，不给普通机器人不必要的管理权限，定期检查授权应用。"},
+      {"heading": "保护管理员账号", "content": "开启多因素认证，使用独立密码并检查未知会话。重要操作建立内部复核流程。"},
+      {"heading": "排查语音和消息连接", "content": "区分登录失败、WebSocket 中断和语音延迟，分别检查 DNS、防火墙和网络丢包。"}
+    ]
+  },
+  {
+    "slug": "ai-platform-access-troubleshooting",
+    "title": "Midjourney、Poe、Perplexity 访问异常通用排查",
+    "description": "AI 平台访问受限或一直转圈时，按服务状态、账号权限、地区、DNS 和浏览器环境排查。",
+    "keywords": ["Midjourney无法访问", "Poe一直转圈", "Perplexity访问异常"],
+    "intro": "不同 AI 平台的地区和账号政策不同，但排查顺序可以统一：先确认服务状态，再检查账号，最后检查本地网络。",
+    "sections": [
+      {"heading": "查看官方状态与权限", "content": "确认平台是否故障、账号套餐是否有效、功能是否对当前地区开放。"},
+      {"heading": "清理浏览器变量", "content": "使用无痕窗口测试，关闭冲突扩展，清理目标站点 Cookie，并确保系统时间准确。"},
+      {"heading": "检查网络路径", "content": "确认浏览器和桌面客户端使用同一出口，DNS 正常且没有多层代理冲突。"}
+    ]
+  },
+  {
+    "slug": "ai-automation-network",
+    "title": "AI 自动化脚本的稳定网络、重试与监控配置",
+    "description": "AI 自动化脚本应配置稳定出口、超时、有限重试、并发控制、日志与监控。",
+    "keywords": ["AI自动化脚本", "API网络配置", "BGP中转"],
+    "intro": "自动化任务对连续连接和错误恢复要求更高。稳定运行依赖网络、程序重试和监控共同配合。",
+    "sections": [
+      {"heading": "设置分层超时", "content": "分别设置连接、读取和总请求超时，记录失败阶段，避免单个请求永久占用任务。"},
+      {"heading": "限制并发与重试", "content": "按照 API 配额限制并发，对暂时性错误使用指数退避，设置最大重试次数和熔断。"},
+      {"heading": "建立可观测性", "content": "记录状态码、耗时、出口和请求标识，配置失败率告警，才能区分平台、程序与网络问题。"}
+    ]
+  },
+  {
+    "slug": "cross-border-content-launch",
+    "title": "跨境自媒体账号冷启动的环境与内容规划",
+    "description": "跨境自媒体冷启动应明确目标市场，稳定账号环境，制定内容节奏并通过数据持续优化。",
+    "keywords": ["跨境自媒体", "账号冷启动", "跨境网络环境"],
+    "intro": "冷启动的核心是让平台和受众清楚理解账号定位。网络环境应稳定，但内容质量与持续发布才是增长基础。",
+    "sections": [
+      {"heading": "确定目标市场", "content": "明确语言、地区、受众和内容主题，让账号资料、发布时间和创作方向保持一致。"},
+      {"heading": "稳定设备与账号管理", "content": "使用固定常用设备和地区，团队协作通过正规权限管理，减少异常登录。"},
+      {"heading": "按数据迭代内容", "content": "持续观察点击率、完播率、互动和受众地区，逐步调整选题，不因短期波动频繁改变全部策略。"}
+    ]
   }
 ]
