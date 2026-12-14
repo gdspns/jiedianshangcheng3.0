@@ -8,6 +8,7 @@ import ClientPortal from "./pages/ClientPortal";
 import AdminLogin from "./pages/AdminLogin";
 import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
+import GuidePage from "./pages/GuidePage";
 import FloatingButtons from "./components/FloatingButtons";
 import VisitorTracker from "./components/VisitorTracker";
 import InAppBrowserGuide from "./components/InAppBrowserGuide";
@@ -26,6 +27,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/portal" element={<ClientPortal />} />
+            <Route path="/guides/:slug" element={<GuidePage />} />
             <Route path="/3075554556" element={<AdminLogin />} />
             <Route path="/3075554556/dashboard" element={<AdminDashboard />} />
             <Route path="*" element={<NotFound />} />

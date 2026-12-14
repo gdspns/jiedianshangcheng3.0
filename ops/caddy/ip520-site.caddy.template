@@ -1,5 +1,13 @@
 # BEGIN IP520 MANAGED SITE ROUTES
-http://{{APEX_DOMAIN}}, https://{{APEX_DOMAIN}}, http://{{WWW_DOMAIN}}, https://{{WWW_DOMAIN}} {
+http://{{APEX_DOMAIN}}, https://{{APEX_DOMAIN}} {
+  redir https://{{WWW_DOMAIN}}{uri} permanent
+}
+
+http://{{WWW_DOMAIN}} {
+  redir https://{{WWW_DOMAIN}}{uri} permanent
+}
+
+https://{{WWW_DOMAIN}} {
   encode zstd gzip
 
   header {

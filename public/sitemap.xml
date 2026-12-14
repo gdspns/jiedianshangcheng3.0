@@ -2,8 +2,17 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://www.ip520.top/</loc>
-    <lastmod>2026-11-15</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-12-14</lastmod>
     <priority>1.0</priority>
   </url>
+  <url><loc>https://www.ip520.top/guides/claude-web-unavailable/</loc><lastmod>2026-12-14</lastmod><priority>0.8</priority></url>
+  <url><loc>https://www.ip520.top/guides/claude-code-timeout/</loc><lastmod>2026-12-14</lastmod><priority>0.8</priority></url>
+  <url><loc>https://www.ip520.top/guides/chatgpt-access-denied-1020/</loc><lastmod>2026-12-14</lastmod><priority>0.8</priority></url>
+  <url><loc>https://www.ip520.top/guides/cursor-copilot-proxy/</loc><lastmod>2026-12-14</lastmod><priority>0.8</priority></url>
+  <url><loc>https://www.ip520.top/guides/gemini-region-unavailable/</loc><lastmod>2026-12-14</lastmod><priority>0.8</priority></url>
+  <url><loc>https://www.ip520.top/guides/ai-desktop-system-proxy-tun/</loc><lastmod>2026-12-14</lastmod><priority>0.8</priority></url>
+  <url><loc>https://www.ip520.top/guides/tiktok-network-environment/</loc><lastmod>2026-12-14</lastmod><priority>0.8</priority></url>
+  <url><loc>https://www.ip520.top/guides/cross-border-store-login/</loc><lastmod>2026-12-14</lastmod><priority>0.8</priority></url>
+  <url><loc>https://www.ip520.top/guides/static-residential-ip-guide/</loc><lastmod>2026-12-14</lastmod><priority>0.8</priority></url>
+  <url><loc>https://www.ip520.top/guides/proxy-ip-dns-checklist/</loc><lastmod>2026-12-14</lastmod><priority>0.8</priority></url>
 </urlset>

@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { sanitizeRichHtml } from "@/lib/sanitize";
 import { publicImageUrl } from "@/lib/publicImage";
 import { siteBackgroundClass } from "@/lib/siteBackground";
+import guides from "@/data/guides.json";
 
 function parseLandingImages(raw: string): string[] {
   if (!raw) return [];
@@ -76,6 +77,21 @@ const seoTopics = [
   { title: "AI 自动化脚本请求被墙？BGP 中转专线配置实例", answer: "AI 自动化脚本对连接稳定性要求更高，普通代理容易在高并发下超时。BGP 中转专线配合海外住宅出口，可以改善跨境链路质量，让 API、CLI 和浏览器自动化更稳定。" },
   { title: "跨境自媒体 SP 平台账号冷启动网络环境搭建指南", answer: "跨境自媒体 SP 平台冷启动时，应先固定账号地区、设备环境和住宅网络出口。稳定的纯净住宅 IP 能帮助平台识别账号为真实本地用户，减少冷启动限流、登录验证和异常封禁。" },
 ];
+
+const guideSlugByTitle = new Map([
+  ["Claude 3.5 Sonnet 网页端无法打开解决办法", "claude-web-unavailable"],
+  ["Claude App Unavailable 地区限制无缝突破", "claude-web-unavailable"],
+  ["Claude Code CLI 命令行代理超时 Timeout 排查", "claude-code-timeout"],
+  ["终端执行 Claude 报错 Network Error 深度解析", "claude-code-timeout"],
+  ["ChatGPT 客户端 Access Denied 1020 完美解决", "chatgpt-access-denied-1020"],
+  ["Cursor 代码补全失败？全局代理配置避坑指南", "cursor-copilot-proxy"],
+  ["GitHub Copilot 连接不稳定、一直转圈的底层原因", "cursor-copilot-proxy"],
+  ["Gemini Advanced 提示当前地区不可用解决办法", "gemini-region-unavailable"],
+  ["Gemini API 请求失败：地区封锁与 IP 隔离应对", "gemini-region-unavailable"],
+  ["TikTok 矩阵运营：如何利用大马 / 美国 ISP 伪装环境", "tiktok-network-environment"],
+  ["Shopify 店铺后台登录触发风控的网络环境优化", "cross-border-store-login"],
+  ["Amazon / Etsy / eBay 跨境店铺登录 IP 隔离方案", "cross-border-store-login"],
+]);
 
 export default function LandingPage() {
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
@@ -591,8 +607,20 @@ export default function LandingPage() {
 
         {/* SEO Topics */}
         <section className="lp-seo-topics-section" aria-label="静态住宅IP与跨境AI平台网络问题专题">
+          <h2 className="lp-seo-title">网络环境与客户端使用指南</h2>
           <div className="lp-seo-topics-grid">
-            {seoTopics.map((topic, i) => (
+            {guides.map((guide) => (
+              <Link key={guide.slug} className="lp-seo-topic-title" to={`/guides/${guide.slug}/`}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <path d="M14 2v6h6" />
+                  <path d="M8 13h8" />
+                  <path d="M8 17h6" />
+                </svg>
+                <span>{guide.title}</span>
+              </Link>
+            ))}
+            {seoTopics.filter((topic) => !guideSlugByTitle.has(topic.title)).map((topic, i) => (
               <button key={i} type="button" className="lp-seo-topic-title" onClick={() => setActiveSeoTopic(topic)}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
