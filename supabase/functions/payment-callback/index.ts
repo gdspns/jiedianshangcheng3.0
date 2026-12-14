@@ -1443,7 +1443,7 @@ Deno.serve(async (req) => {
 
         let personalQrUrl = "";
         if (paymentMethod === "personal_alipay" || paymentMethod === "personal_wechat") {
-          const { data: personalConfig } = await supabase.from("admin_config").select("personal_alipay_enabled,personal_wechat_enabled,personal_alipay_qr_url,personal_wechat_qr_url").limit(1).maybeSingle();
+          const { data: personalConfig } = await supabase.from("admin_config").select("personal_alipay_enabled,personal_wechat_enabled,personal_alipay_qr_url,personal_wechat_qr_url,personal_payment_random_cents").limit(1).maybeSingle();
           const platform = paymentMethod === "personal_alipay" ? "alipay" : "wechat";
           const enabled = platform === "alipay" ? personalConfig?.personal_alipay_enabled : personalConfig?.personal_wechat_enabled;
           personalQrUrl = String(platform === "alipay" ? personalConfig?.personal_alipay_qr_url || "" : personalConfig?.personal_wechat_qr_url || "").trim();
@@ -1451,13 +1451,16 @@ Deno.serve(async (req) => {
           if (!enabled || !personalQrUrl || !channel?.enabled || !channel.device_id || !channel.public_key_spki) {
             return new Response(JSON.stringify({ error: `${platform === "alipay" ? "支付宝" : "微信"}个人码监听未配置或手机未绑定` }), { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
           }
-          const baseCents = Math.round(Number(finalAmount) * 100);
-          const { data: occupied } = await supabase.from("orders").select("amount").eq("status", "pending").eq("payment_method", paymentMethod).gte("created_at", new Date(Date.now() - 30 * 60_000).toISOString());
-          const used = new Set((occupied || []).map((item: any) => Math.round(Number(item.amount) * 100)));
-          let selected = 0;
-          for (let offset = 0; offset <= 99; offset++) { if (!used.has(baseCents + offset)) { selected = baseCents + offset; break; } }
-          if (!selected) return new Response(JSON.stringify({ error: "当前个人码待支付订单过多，请稍后再试" }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-          finalAmount = selected / 100;
+          if (personalConfig?.personal_payment_random_cents !== false) {
+            const baseCents = Math.round(Number(finalAmount) * 100);
+            const { data: occupied } = await supabase.from("orders").select("amount").eq("status", "pending").eq("payment_method", paymentMethod).gte("created_at", new Date(Date.now() - 30 * 60_000).toISOString());
+            const used = new Set((occupied || []).map((item: any) => Math.round(Number(item.amount) * 100)));
+            const offsets = Array.from({ length: 9 }, (_, index) => index + 1);
+            for (let index = offsets.length - 1; index > 0; index--) { const randomIndex = crypto.getRandomValues(new Uint32Array(1))[0] % (index + 1); [offsets[index], offsets[randomIndex]] = [offsets[randomIndex], offsets[index]]; }
+            const selected = offsets.map((offset) => baseCents + offset).find((candidate) => !used.has(candidate));
+            if (!selected) return new Response(JSON.stringify({ error: "当前个人码待支付订单过多，请稍后再试" }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+            finalAmount = selected / 100;
+          }
         }
 
         const tradeNo = `ORD${Date.now()}${Math.random().toString(36).substring(2, 8).toUpperCase()}`;

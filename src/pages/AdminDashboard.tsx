@@ -67,6 +67,7 @@ interface AdminConfigData {
   personalWechatEnabled: boolean;
   personalAlipayQrUrl: string;
   personalWechatQrUrl: string;
+  personalPaymentRandomCents: boolean;
   cryptoAddress: string;
   cryptoKey: string;
   cryptoUsdt: boolean;
@@ -249,6 +250,7 @@ const defaultConfig: AdminConfigData = {
   personalWechatEnabled: false,
   personalAlipayQrUrl: "",
   personalWechatQrUrl: "",
+  personalPaymentRandomCents: true,
   cryptoAddress: "",
   cryptoKey: "",
   cryptoUsdt: true,
@@ -290,6 +292,7 @@ const defaultConfig: AdminConfigData = {
 
 export default function AdminDashboard() {
   const [config, setConfig] = useState<AdminConfigData>(defaultConfig);
+  const [personalBindingInfo, setPersonalBindingInfo] = useState<Record<"alipay" | "wechat", { domain: string; code: string; text: string; expiresAt: number } | null>>({ alipay: null, wechat: null });
   const [plans, setPlans] = useState<Plan[]>([]);
   const [trafficRules, setTrafficRules] = useState<any[]>([]);
   const [regions, setRegions] = useState<Region[]>([]);
@@ -1768,6 +1771,10 @@ export default function AdminDashboard() {
                   <Smartphone className="w-5 h-5 mr-2" /> 个人收款码（IP520 收款监听）
                 </h2>
                 <p className="text-xs text-muted-foreground mb-5">手机需安装并保持 IP520 收款监听在线。系统按平台、实付金额和时间唯一匹配订单；同金额存在歧义时不会自动发货。</p>
+                <label className="mb-5 flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/5 p-4 cursor-pointer">
+                  <input type="checkbox" checked={config.personalPaymentRandomCents} onChange={e => setConfig({ ...config, personalPaymentRandomCents: e.target.checked })} className="w-5 h-5 mt-0.5" />
+                  <span><strong className="block">启用随机分位数防撞单</strong><span className="text-xs text-muted-foreground">开启后，系统为个人码订单随机分配未占用的 ¥0.01～¥0.09 尾数，并要求用户按页面精确金额付款；关闭后使用商品原价。</span></span>
+                </label>
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
                   {([['alipay', '支付宝', 'personalAlipayEnabled', 'personalAlipayQrUrl'], ['wechat', '微信', 'personalWechatEnabled', 'personalWechatQrUrl']] as const).map(([platform, label, enabledKey, qrKey]) => (
                     <div key={platform} className="bg-muted p-4 rounded-xl border border-border space-y-3">
@@ -1781,7 +1788,14 @@ export default function AdminDashboard() {
                         </label>
                         <button type="button" disabled={!config[qrKey]} onClick={async () => { if (!confirm(`确定删除${label}收款码？`)) return; try { await adminDeletePaymentQr(token, platform); const next = { ...config, [qrKey]: '' }; setConfig(next); await saveAdminConfig(token, next); } catch (err: any) { alert(err.message || '删除失败'); } }} className="border border-destructive text-destructive py-2 rounded-lg font-bold disabled:opacity-40">删除收款码</button>
                       </div>
-                      <button type="button" onClick={async () => { try { const result = await adminPersonalPaymentMonitor(token, 'admin-generate-code', platform); const bindingText = `IP520|${window.location.origin}|${platform}|${result.code}`; await navigator.clipboard?.writeText(bindingText); window.prompt(`绑定信息已复制。请在 IP520 收款监听的“设备绑定码”中粘贴（10分钟有效）`, bindingText); } catch (e: any) { alert(e.message); } }} className="w-full border border-client-primary text-client-primary py-2 rounded-lg font-bold">生成注册码并绑定当前域名</button>
+                      <div className={`grid gap-2 ${personalBindingInfo[platform] ? "lg:grid-cols-[minmax(190px,0.7fr)_minmax(0,1.3fr)]" : "grid-cols-1"}`}>
+                      <button type="button" onClick={async () => { try { const result = await adminPersonalPaymentMonitor(token, 'admin-generate-code', platform); const bindingText = `IP520|${window.location.origin}|${platform}|${result.code}`; setPersonalBindingInfo(prev => ({ ...prev, [platform]: { domain: window.location.origin, code: String(result.code), text: bindingText, expiresAt: Date.now() + 600000 } })); } catch (e: any) { alert(e.message); } }} className="w-full border border-client-primary text-client-primary py-2 rounded-lg font-bold">生成注册码并绑定当前域名</button>
+                      {personalBindingInfo[platform] && <div className="rounded-lg border border-client-primary/30 bg-background p-3 text-sm space-y-2">
+                        <div className="break-all"><span className="text-muted-foreground">当前域名：</span>{personalBindingInfo[platform]!.domain}</div>
+                        <div className="flex items-center justify-between gap-3"><span><span className="text-muted-foreground">注册码：</span><strong className="text-lg tracking-wider">{personalBindingInfo[platform]!.code}</strong></span><button type="button" onClick={async () => { await navigator.clipboard.writeText(personalBindingInfo[platform]!.text); }} className="shrink-0 bg-client-primary text-client-primary-foreground px-4 py-2 rounded-lg font-bold">复制绑定信息</button></div>
+                        <p className="text-xs text-warning">10分钟内有效；复制后粘贴到“收款监听”的设备绑定码输入框。</p>
+                      </div>}
+                      </div>
                     </div>
                   ))}
                 </div>
