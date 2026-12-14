@@ -38,6 +38,10 @@ export async function saveAdminConfig(token: string, config: object) {
   return callEdgeFunction("admin-config", { action: "save", token, config });
 }
 
+export async function adminPersonalPaymentMonitor(token: string, action: "admin-status" | "admin-generate-code" | "admin-unbind", platform?: "alipay" | "wechat") {
+  return callEdgeFunction("personal-payment-monitor", { action, token, platform });
+}
+
 export async function exportAdminSettings(token: string, scope: "settings" | "full" = "settings") {
   return callEdgeFunction("admin-backup", { action: "backup", scope, token });
 }

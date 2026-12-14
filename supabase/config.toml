@@ -9,5 +9,8 @@ verify_jwt = false
 [functions.payment-callback]
 verify_jwt = false
 
+[functions.personal-payment-monitor]
+verify_jwt = false
+
 [functions.software-telemetry]
 verify_jwt = false

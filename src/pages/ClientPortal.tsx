@@ -100,6 +100,10 @@ interface PublicConfig {
   hupi_alipay: boolean;
   official_wechat_enabled?: boolean;
   official_alipay_enabled?: boolean;
+  personal_alipay_enabled?: boolean;
+  personal_wechat_enabled?: boolean;
+  personal_alipay_qr_url?: string;
+  personal_wechat_qr_url?: string;
   crypto_usdt: boolean;
   crypto_trx: boolean;
   crypto_address: string | null;
@@ -269,6 +273,7 @@ export default function ClientPortal() {
   const [orderId, setOrderId] = useState("");
   const [qrCodeUrl, setQrCodeUrl] = useState("");
   const [payUrl, setPayUrl] = useState("");
+  const [payableAmount, setPayableAmount] = useState<number | null>(null);
   const [orderCreating, setOrderCreating] = useState(false);
   const [inboundMatching, setInboundMatching] = useState(false);
   const [inboundMatchError, setInboundMatchError] = useState("");
@@ -910,6 +915,7 @@ export default function ClientPortal() {
       });
       if (res?.orderId) {
         setOrderId(res.orderId);
+        setPayableAmount(res.payableAmount ? Number(res.payableAmount) : null);
         setPayStatus("waiting");
         startPolling(res.orderId, true);
       } else {
@@ -2488,6 +2494,16 @@ export default function ClientPortal() {
                             <span className="text-[11px] text-muted-foreground">官方商户</span>
                           </button>
                         )}
+                        {config.personal_wechat_enabled && (
+                          <button onClick={() => setSelectedMethod("personal_wechat")} className={`p-4 rounded-xl border-2 flex flex-col items-center justify-center transition-all ${selectedMethod === "personal_wechat" ? "border-success bg-success/10 text-success" : "border-border hover:border-success/50"}`}>
+                            <Smartphone className="w-8 h-8 mb-2 text-success" /><span className="font-bold">微信支付</span><span className="text-[11px] text-muted-foreground">个人收款码</span>
+                          </button>
+                        )}
+                        {config.personal_alipay_enabled && (
+                          <button onClick={() => setSelectedMethod("personal_alipay")} className={`p-4 rounded-xl border-2 flex flex-col items-center justify-center transition-all ${selectedMethod === "personal_alipay" ? "border-accent bg-accent/10 text-accent" : "border-border hover:border-accent/50"}`}>
+                            <Smartphone className="w-8 h-8 mb-2 text-accent" /><span className="font-bold">支付宝</span><span className="text-[11px] text-muted-foreground">个人收款码</span>
+                          </button>
+                        )}
                         {config.crypto_usdt && (
                           <button
                             onClick={() => handleSelectCrypto("usdt")}
@@ -2683,8 +2699,9 @@ export default function ClientPortal() {
                             </div>
                           )}
                           <p className="text-muted-foreground font-bold mb-2">
-                            请使用 {selectedMethod.includes("wechat") ? "微信" : "支付宝"} 扫码付款 ¥{checkoutData.price}
+                            请使用 {selectedMethod.includes("wechat") ? "微信" : "支付宝"} 扫码付款 ¥{(payableAmount ?? checkoutData.price).toFixed(2)}
                           </p>
+                          {selectedMethod.startsWith("personal_") && <p className="text-xs text-warning font-bold mb-2">必须支付页面显示的精确金额，否则系统无法自动匹配订单</p>}
                           <p className="text-xs text-muted-foreground">支付完成后系统将自动确认，请勿关闭此页面</p>
                         </div>
                       )}

@@ -993,14 +993,19 @@ Deno.serve(async (req) => {
     }
 
     // === PAYMENT CALLBACKS ===
-    if (["hupi", "wechat-official", "alipay-official"].includes(source || "")) {
+    if (["hupi", "wechat-official", "alipay-official", "personal-monitor"].includes(source || "")) {
       const { data: config } = await supabase.from("admin_config").select("*").limit(1).single();
       if (!config) return new Response("fail", { status: 500, headers: corsHeaders });
 
       let params: Record<string, any> = {};
       let tradeOrderNo = "";
 
-      if (source === "hupi") {
+      if (source === "personal-monitor") {
+        const expected = `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || ""}`;
+        if (req.headers.get("Authorization") !== expected) return new Response("fail", { status: 401, headers: corsHeaders });
+        params = await req.json();
+        tradeOrderNo = String(params.trade_order_id || "");
+      } else if (source === "hupi") {
         if (callbackFormParams) params = callbackFormParams;
         else {
           const formData = await req.formData();
@@ -1057,7 +1062,12 @@ Deno.serve(async (req) => {
         return new Response("fail", { headers: corsHeaders });
       }
 
-      if (source === "hupi") {
+      if (source === "personal-monitor") {
+        const expectedMethod = params.platform === "alipay" ? "personal_alipay" : params.platform === "wechat" ? "personal_wechat" : "";
+        if (!expectedMethod || existingOrder.payment_method !== expectedMethod || Math.abs(Number(params.amount) - Number(existingOrder.amount)) > 0.001) {
+          return new Response("fail", { status: 400, headers: corsHeaders });
+        }
+      } else if (source === "hupi") {
         const appSecret = existingOrder.payment_method === "wechat" ? config.hupi_wechat_app_secret : config.hupi_alipay_app_secret;
         if (!appSecret || !(await verifyHupiSign(params, appSecret))) {
           console.error("Invalid Hupi signature or missing secret");
@@ -1278,7 +1288,7 @@ Deno.serve(async (req) => {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           });
         }
-        const supportedPaymentMethods = new Set(["wechat", "alipay", "wechat_official", "alipay_official", "usdt", "trx"]);
+        const supportedPaymentMethods = new Set(["wechat", "alipay", "wechat_official", "alipay_official", "personal_wechat", "personal_alipay", "usdt", "trx"]);
         if (!supportedPaymentMethods.has(paymentMethod)) {
           return new Response(JSON.stringify({ error: "不支持的支付方式" }), {
             status: 400,
@@ -1431,6 +1441,25 @@ Deno.serve(async (req) => {
           }
         }
 
+        let personalQrUrl = "";
+        if (paymentMethod === "personal_alipay" || paymentMethod === "personal_wechat") {
+          const { data: personalConfig } = await supabase.from("admin_config").select("personal_alipay_enabled,personal_wechat_enabled,personal_alipay_qr_url,personal_wechat_qr_url").limit(1).maybeSingle();
+          const platform = paymentMethod === "personal_alipay" ? "alipay" : "wechat";
+          const enabled = platform === "alipay" ? personalConfig?.personal_alipay_enabled : personalConfig?.personal_wechat_enabled;
+          personalQrUrl = String(platform === "alipay" ? personalConfig?.personal_alipay_qr_url || "" : personalConfig?.personal_wechat_qr_url || "").trim();
+          const { data: channel } = await supabase.from("personal_payment_channels").select("device_id,public_key_spki,enabled").eq("platform", platform).maybeSingle();
+          if (!enabled || !personalQrUrl || !channel?.enabled || !channel.device_id || !channel.public_key_spki) {
+            return new Response(JSON.stringify({ error: `${platform === "alipay" ? "支付宝" : "微信"}个人码监听未配置或手机未绑定` }), { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+          }
+          const baseCents = Math.round(Number(finalAmount) * 100);
+          const { data: occupied } = await supabase.from("orders").select("amount").eq("status", "pending").eq("payment_method", paymentMethod).gte("created_at", new Date(Date.now() - 30 * 60_000).toISOString());
+          const used = new Set((occupied || []).map((item: any) => Math.round(Number(item.amount) * 100)));
+          let selected = 0;
+          for (let offset = 0; offset <= 99; offset++) { if (!used.has(baseCents + offset)) { selected = baseCents + offset; break; } }
+          if (!selected) return new Response(JSON.stringify({ error: "当前个人码待支付订单过多，请稍后再试" }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+          finalAmount = selected / 100;
+        }
+
         const tradeNo = `ORD${Date.now()}${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
 
         const { data: order, error } = await supabase
@@ -1459,6 +1488,10 @@ Deno.serve(async (req) => {
             status: 500,
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           });
+        }
+
+        if (paymentMethod === "personal_alipay" || paymentMethod === "personal_wechat") {
+          return new Response(JSON.stringify({ success: true, orderId: order.id, tradeNo, qrCode: personalQrUrl, payUrl: "", payableAmount: Number(finalAmount).toFixed(2), personalPayment: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
         }
 
         // If Hupi payment, create payment URL

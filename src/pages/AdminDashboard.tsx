@@ -13,6 +13,8 @@ import PortalLoginAnalyticsPanel from "@/components/PortalLoginAnalyticsPanel";
 import SoftwareTelemetryPanel from "@/components/SoftwareTelemetryPanel";
 import { publicImageUrl } from "@/lib/publicImage";
 import { siteBackgroundOptions, type SiteBackgroundTemplate } from "@/lib/siteBackground";
+import { adminPersonalPaymentMonitor } from "@/lib/api";
+import { Smartphone } from "lucide-react";
 
 interface Tutorial {
   id: string;
@@ -60,6 +62,10 @@ interface AdminConfigData {
   officialAlipayAppId: string;
   officialAlipayPrivateKey: string;
   officialAlipayPublicKey: string;
+  personalAlipayEnabled: boolean;
+  personalWechatEnabled: boolean;
+  personalAlipayQrUrl: string;
+  personalWechatQrUrl: string;
   cryptoAddress: string;
   cryptoKey: string;
   cryptoUsdt: boolean;
@@ -238,6 +244,10 @@ const defaultConfig: AdminConfigData = {
   officialAlipayAppId: "",
   officialAlipayPrivateKey: "",
   officialAlipayPublicKey: "",
+  personalAlipayEnabled: false,
+  personalWechatEnabled: false,
+  personalAlipayQrUrl: "",
+  personalWechatQrUrl: "",
   cryptoAddress: "",
   cryptoKey: "",
   cryptoUsdt: true,
@@ -1749,6 +1759,26 @@ export default function AdminDashboard() {
                     <CheckCircle2 className="w-5 h-5 mr-2" /> {btnStatus["payment"] || "保存支付配置"}
                   </button>
                 </div>
+              </div>
+
+              {/* 个人收款码 */}
+              <div className="bg-card p-6 rounded-2xl shadow-sm border border-border">
+                <h2 className="text-xl font-bold mb-2 flex items-center text-client-primary border-b border-border pb-3">
+                  <Smartphone className="w-5 h-5 mr-2" /> 个人收款码（IP520 收款监听）
+                </h2>
+                <p className="text-xs text-muted-foreground mb-5">手机需安装并保持 IP520 收款监听在线。系统按平台、实付金额和时间唯一匹配订单；同金额存在歧义时不会自动发货。</p>
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                  {([['alipay', '支付宝', 'personalAlipayEnabled', 'personalAlipayQrUrl'], ['wechat', '微信', 'personalWechatEnabled', 'personalWechatQrUrl']] as const).map(([platform, label, enabledKey, qrKey]) => (
+                    <div key={platform} className="bg-muted p-4 rounded-xl border border-border space-y-3">
+                      <label className="flex items-center gap-2 font-bold"><input type="checkbox" checked={config[enabledKey]} onChange={e => setConfig({ ...config, [enabledKey]: e.target.checked })} className="w-5 h-5" />启用个人{label}收款</label>
+                      <input value={config[qrKey]} onChange={e => setConfig({ ...config, [qrKey]: e.target.value })} placeholder={`${label}个人收款码图片 HTTPS 地址`} className="w-full border border-input p-2 rounded-lg bg-background text-sm" />
+                      <button type="button" onClick={async () => { try { const result = await adminPersonalPaymentMonitor(token, 'admin-generate-code', platform); const bindingText = `IP520|${window.location.origin}|${platform}|${result.code}`; await navigator.clipboard?.writeText(bindingText); window.prompt(`绑定信息已复制。请在 IP520 收款监听的“设备绑定码”中粘贴（10分钟有效）`, bindingText); } catch (e: any) { alert(e.message); } }} className="w-full border border-client-primary text-client-primary py-2 rounded-lg font-bold">生成注册码并绑定当前域名</button>
+                    </div>
+                  ))}
+                </div>
+                <button onClick={() => handleSave("personal-payment")} disabled={!!btnStatus["personal-payment"]} className="w-full mt-4 bg-client-primary text-client-primary-foreground py-3 rounded-lg font-bold disabled:opacity-70">
+                  {btnStatus["personal-payment"] || "保存个人码配置"}
+                </button>
               </div>
 
               {/* 官方商户支付 */}
