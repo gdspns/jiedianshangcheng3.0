@@ -588,7 +588,7 @@ Deno.serve(async (req) => {
     let body: any = {};
     try { body = await req.json(); } catch {}
 
-    if (body?.reconcileDefaultOnly === true) {
+    if (body?.reconcileDefaultOnly === true || body?.forceMonthlyReset === true) {
       const adminId = await verifyAdminToken(body?.token);
       if (!adminId) {
         return new Response(JSON.stringify({ error: "未授权" }), {
@@ -923,6 +923,20 @@ Deno.serve(async (req) => {
         if (anchor <= 0) break;
       }
       if (anchor <= 0 || anchor > now) { await pushSkipWithQuotaCheck("no-anchor"); continue; }
+      const defaultBytes = effectiveGB * 1073741824;
+      if (body?.forceMonthlyReset === true) {
+        const forced = await resetClientToDefault(
+          rec.panel_url, cookie, found.inbound, found.settings,
+          found.email, rec.is_socks5, defaultBytes, true,
+        );
+        if (forced) {
+          await supabase.from("client_records")
+            .update({ last_reset_expiry: anchor, client_email: found.email })
+            .eq("id", rec.id);
+        }
+        results.push({ uuid: rec.uuid, reset: forced, forced: true, gb: effectiveGB, anchor: new Date(anchor).toISOString() });
+        continue;
+      }
       // Catch up on missed resets: reset whenever the current anchor hasn't been
       // processed yet, regardless of how long ago the anchor was. This fixes the
       // bug where a single missed cron tick would leave a client on their
@@ -931,7 +945,6 @@ Deno.serve(async (req) => {
       // anchor — they were never supposed to be reset at that anchor.
       const createdMs = rec.created_at ? new Date(rec.created_at).getTime() : 0;
       const lastReset = Number(rec.last_reset_expiry) || 0;
-      const defaultBytes = effectiveGB * 1073741824;
       if (lastReset === 0 && createdMs > anchor) {
         await pushSkipWithQuotaCheck("created-after-anchor");
         continue;

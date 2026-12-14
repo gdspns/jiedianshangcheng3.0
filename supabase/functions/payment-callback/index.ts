@@ -223,6 +223,41 @@ function trafficUsedBytes(up: any, down: any): number {
   return (Number.isFinite(u) ? u : 0) + (Number.isFinite(d) ? d : 0);
 }
 
+async function ensureRenewedClientRecord(
+  supabase: any,
+  uuid: string,
+  panelUrl: string,
+  inboundId: number,
+  email: string,
+  isSocks5: boolean,
+) {
+  if (!uuid || !panelUrl || !inboundId) return;
+  const { data: existing } = await supabase
+    .from("client_records")
+    .select("id")
+    .eq("uuid", uuid)
+    .eq("panel_url", panelUrl)
+    .eq("inbound_id", inboundId)
+    .limit(1)
+    .maybeSingle();
+  if (existing?.id) return;
+  // This is an already-existing 3x-ui client completing a renewal, not a new
+  // account. Backdate the tracking row so the next hourly monthly-reset check
+  // is not incorrectly skipped by the new-client safety guard.
+  await supabase.from("client_records").insert({
+    uuid,
+    plan_id: null,
+    plan_title: "",
+    default_traffic_gb: 0,
+    panel_url: panelUrl,
+    inbound_id: inboundId,
+    client_email: email || "",
+    is_socks5: isSocks5,
+    last_reset_expiry: 0,
+    created_at: new Date(Date.now() - 366 * 24 * 60 * 60 * 1000).toISOString(),
+  });
+}
+
 async function resolveRenewalDefaultGB(supabase: any, uuid: string, inboundRemark: string): Promise<number> {
   const { data: rec } = await supabase
     .from("client_records")
@@ -846,6 +881,12 @@ async function settleRecoveredOrder(supabase: any, order: any, config: any): Pro
       foundClient.usedBytes || 0, foundClient.totalBytes || 0,
     );
   const status = success ? "fulfilled" : "paid_unfulfilled";
+  if (success && !isTopupOrder) {
+    await ensureRenewedClientRecord(
+      supabase, order.uuid, foundPanel.panel_url, foundClient.inboundId,
+      foundClient.email, foundClient.isSocks5,
+    );
+  }
   await supabase.from("orders").update({
     status,
     ...(success ? { fulfilled_at: new Date().toISOString() } : {}),
@@ -1117,6 +1158,12 @@ Deno.serve(async (req) => {
             );
           }
           if (success) {
+            if (!isTopupOrder) {
+              await ensureRenewedClientRecord(
+                supabase, order.uuid, foundPanel.panel_url, foundClient.inboundId,
+                foundClient.email, foundClient.isSocks5,
+              );
+            }
             await supabase
               .from("orders")
               .update({
