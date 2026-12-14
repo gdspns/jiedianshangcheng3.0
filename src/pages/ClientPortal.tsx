@@ -1316,7 +1316,7 @@ export default function ClientPortal() {
       <div className={`${siteBackgroundClass(config?.site_background_template)} flex flex-col items-center justify-center p-4 pt-20 sm:pt-8 overflow-hidden`}>
         <Link
           to="/"
-          className="absolute top-4 left-4 text-base font-bold text-slate-300 hover:text-white transition-colors z-20"
+          className="absolute top-4 left-4 text-base font-bold text-muted-foreground hover:text-foreground transition-colors z-20"
         >
           首页
         </Link>
@@ -1333,16 +1333,16 @@ export default function ClientPortal() {
               />
             </div>
           )}
-          <div className="w-full rounded-[22px] border border-slate-600/40 bg-gradient-to-b from-[#172034]/95 to-[#0d1321]/95 p-5 shadow-2xl backdrop-blur-md">
+          <div className="w-full rounded-[22px] border border-border/70 bg-card/85 p-5 text-card-foreground shadow-2xl backdrop-blur-md">
               <form onSubmit={handleLogin}>
-                <label className="mb-2 block text-sm font-medium text-slate-200">UUID / 订阅链接</label>
+                <label className="mb-2 block text-sm font-medium text-foreground">UUID / 订阅链接</label>
                 <div className="relative mb-4">
                   <textarea
                     value={loginInput}
                     onChange={(e) => setLoginInput(e.target.value)}
                     onPaste={handlePaste}
                     placeholder="请输入 UUID 或粘贴订阅链接"
-                    className="w-full min-h-[58px] max-h-28 resize-none rounded-[14px] border-2 border-amber-400 bg-[#081124] px-4 py-4 pr-14 text-base text-white outline-none transition focus:border-fuchsia-400 focus:ring-2 focus:ring-fuchsia-500/20 placeholder:text-slate-500"
+                    className="w-full min-h-[58px] max-h-28 resize-none rounded-[14px] border-2 border-client-primary/65 bg-background/80 px-4 py-4 pr-14 text-base text-foreground outline-none transition focus:border-client-primary focus:ring-2 focus:ring-client-primary/20 placeholder:text-muted-foreground"
                     required
                   />
                   <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
@@ -1354,7 +1354,7 @@ export default function ClientPortal() {
                       onClick={() => fileInputRef.current?.click()}
                       title="识别订阅二维码图片"
                       aria-label="识别订阅二维码图片"
-                      className="h-9 w-9 rounded-lg border border-slate-600 bg-slate-800/90 text-slate-300 transition hover:text-white flex items-center justify-center"
+                      className="h-9 w-9 rounded-lg border border-border bg-muted/80 text-muted-foreground transition hover:text-foreground flex items-center justify-center"
                     >
                       <Upload className="w-4 h-4" />
                     </button>
@@ -1371,7 +1371,7 @@ export default function ClientPortal() {
                     />
                   </div>
                 </div>
-                <p className="-mt-2 mb-4 text-xs text-slate-500">支持 UUID、完整订阅链接，也可点击右侧图标识别二维码</p>
+                <p className="-mt-2 mb-4 text-xs text-muted-foreground">支持 UUID、完整订阅链接，也可点击右侧图标识别二维码</p>
                 {error && <p className="mb-4 rounded-xl border border-red-500/50 bg-red-950/40 px-3 py-2 text-sm text-red-300">{error}</p>}
                 <div className="flex gap-3">
                   <button
@@ -1398,22 +1398,22 @@ export default function ClientPortal() {
               </form>
           </div>
 
-          <div className="w-full rounded-[22px] border border-slate-600/40 bg-gradient-to-b from-[#172034]/95 to-[#0d1321]/95 p-6 shadow-2xl backdrop-blur-md">
+          <div className="w-full rounded-[22px] border border-border/70 bg-card/85 p-6 text-card-foreground shadow-2xl backdrop-blur-md">
             <div className="mb-5 flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-pink-500 to-violet-600 shadow-lg shadow-pink-500/20"><Download className="h-5 w-5 text-white" /></div>
-              <div><h1 className="text-lg font-bold text-slate-100">IP520 网络助手</h1><p className="text-xs text-slate-500">Windows 桌面客户端</p></div>
+              <div><h1 className="text-lg font-bold text-foreground">IP520 网络助手</h1><p className="text-xs text-muted-foreground">Windows 桌面客户端</p></div>
             </div>
-            <div className="mb-5 flex flex-wrap gap-2 text-xs"><span className="rounded-md border border-pink-500/20 bg-pink-500/10 px-2.5 py-1 text-pink-300">v{clientVersion}</span><span className="rounded-md border border-slate-600/40 bg-slate-700/30 px-2.5 py-1 text-slate-400">x64</span><span className="rounded-md border border-slate-600/40 bg-slate-700/30 px-2.5 py-1 text-slate-400">约 145 MB</span><span className="rounded-md border border-slate-600/40 bg-slate-700/30 px-2.5 py-1 text-slate-400">安装包</span></div>
+            <div className="mb-5 flex flex-wrap gap-2 text-xs"><span className="rounded-md border border-client-primary/25 bg-client-primary/10 px-2.5 py-1 text-client-primary">v{clientVersion}</span><span className="rounded-md border border-border bg-muted/60 px-2.5 py-1 text-muted-foreground">x64</span><span className="rounded-md border border-border bg-muted/60 px-2.5 py-1 text-muted-foreground">约 145 MB</span><span className="rounded-md border border-border bg-muted/60 px-2.5 py-1 text-muted-foreground">安装包</span></div>
             {windowsDownloadUrl ? (
               <a href={windowsDownloadUrl} className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 to-violet-600 px-5 py-3.5 font-bold text-white shadow-lg shadow-violet-500/20 transition hover:-translate-y-0.5 hover:brightness-110"><Download className="h-5 w-5" />下载客户端</a>
             ) : (
-              <div className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-slate-700 px-5 py-3.5 font-bold text-slate-400"><Download className="h-5 w-5" />安装包暂未发布</div>
+              <div className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-muted px-5 py-3.5 font-bold text-muted-foreground"><Download className="h-5 w-5" />安装包暂未发布</div>
             )}
-            <p className="mt-2.5 break-all text-center text-xs text-slate-600">{downloadFilename}</p>
-            <ul className="mt-5 space-y-2 border-t border-slate-700/50 pt-4 text-xs leading-6 text-slate-400">
-              <li className="before:mr-2 before:text-pink-500 before:content-['•']">适用于 <b className="text-slate-300">Windows 10 / 11 64 位</b>系统</li>
-              <li className="before:mr-2 before:text-pink-500 before:content-['•']">下载后双击安装包，按提示完成安装</li>
-              <li className="before:mr-2 before:text-pink-500 before:content-['•']">若出现 Windows 保护提示，点击“更多信息”后选择“仍要运行”</li>
+            <p className="mt-2.5 break-all text-center text-xs text-muted-foreground">{downloadFilename}</p>
+            <ul className="mt-5 space-y-2 border-t border-border pt-4 text-xs leading-6 text-muted-foreground">
+              <li className="before:mr-2 before:text-client-primary before:content-['•']">适用于 <b className="text-foreground">Windows 10 / 11 64 位</b>系统</li>
+              <li className="before:mr-2 before:text-client-primary before:content-['•']">下载后双击安装包，按提示完成安装</li>
+              <li className="before:mr-2 before:text-client-primary before:content-['•']">若出现 Windows 保护提示，点击“更多信息”后选择“仍要运行”</li>
             </ul>
           </div>
           </div>

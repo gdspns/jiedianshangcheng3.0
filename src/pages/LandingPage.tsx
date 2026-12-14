@@ -293,6 +293,47 @@ export default function LandingPage() {
         .dark .lp-seo-topic-modal-close:hover { background: #30363d; color: #ffffff; }
         .lp-footer { text-align: center; padding: 40px 20px; background-color: #1a202c; color: #a0aec0; }
         .dark .lp-footer { background-color: #010409; color: #8b949e; }
+        /* Non-classic templates own the complete surface, not only the page
+           backdrop. Override legacy light/dark hard-coded section colors so
+           every visible panel follows the administrator-selected template. */
+        .landing-page:not(.site-theme-classic) .lp-header,
+        .landing-page:not(.site-theme-classic) .lp-client-showcase,
+        .landing-page:not(.site-theme-classic) .lp-client-card,
+        .landing-page:not(.site-theme-classic) .lp-supported,
+        .landing-page:not(.site-theme-classic) .lp-model-tag,
+        .landing-page:not(.site-theme-classic) .lp-feature-card,
+        .landing-page:not(.site-theme-classic) .lp-faq-item,
+        .landing-page:not(.site-theme-classic) .lp-faq-answer,
+        .landing-page:not(.site-theme-classic) .lp-seo-topic-modal {
+          color: var(--lp-text-dark);
+          background: var(--lp-card-bg);
+          border-color: color-mix(in srgb, var(--lp-text-gray) 24%, transparent);
+          box-shadow: 0 14px 36px rgba(73,45,17,.08);
+          backdrop-filter: blur(14px);
+        }
+        .landing-page:not(.site-theme-classic) .lp-features-section,
+        .landing-page:not(.site-theme-classic) .lp-seo-topics-section {
+          background: color-mix(in srgb, var(--lp-card-bg) 58%, transparent);
+          border-color: color-mix(in srgb, var(--lp-text-gray) 20%, transparent);
+        }
+        .landing-page:not(.site-theme-classic) .lp-faq-question:hover {
+          background: color-mix(in srgb, var(--lp-primary) 9%, var(--lp-card-bg));
+        }
+        .landing-page:not(.site-theme-classic) .lp-supported h2,
+        .landing-page:not(.site-theme-classic) .lp-client-showcase-head h3,
+        .landing-page:not(.site-theme-classic) .lp-client-card-copy strong,
+        .landing-page:not(.site-theme-classic) .lp-seo-topic-title {
+          color: var(--lp-text-dark);
+        }
+        .landing-page:not(.site-theme-classic) .lp-client-showcase-head p,
+        .landing-page:not(.site-theme-classic) .lp-client-card-copy small,
+        .landing-page:not(.site-theme-classic) .lp-footer {
+          color: var(--lp-text-gray);
+        }
+        .landing-page:not(.site-theme-classic) .lp-footer {
+          background: color-mix(in srgb, var(--lp-card-bg) 76%, transparent);
+          border-top: 1px solid color-mix(in srgb, var(--lp-text-gray) 20%, transparent);
+        }
         @media (max-width: 992px) {
           .lp-features-grid { grid-template-columns: repeat(2, 1fr); }
           .lp-seo-topics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
