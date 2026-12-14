@@ -108,6 +108,7 @@ Deno.serve(async (req) => {
         softwareForceUpdate: data.software_force_update ?? false,
         softwareEmergencyNodesEnabled: data.software_emergency_nodes_enabled ?? false,
         softwareEmergencySubscriptionUrl: data.software_emergency_subscription_url || "",
+        siteBackgroundTemplate: data.site_background_template || "apito-cream",
       };
 
       return new Response(JSON.stringify({ config: frontendConfig }), {
@@ -189,6 +190,10 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ error: "内置应急节点必须填写 HTTPS 订阅链接" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
       const emergencyNodesEnabled = config.softwareEmergencyNodesEnabled === true && Boolean(emergencySubscriptionUrl);
+      const allowedBackgroundTemplates = new Set(["apito-cream", "apito-amber", "aurora", "classic"]);
+      const siteBackgroundTemplate = allowedBackgroundTemplates.has(String(config.siteBackgroundTemplate || ""))
+        ? String(config.siteBackgroundTemplate)
+        : "apito-cream";
       const { data: existingConfig } = await supabase
         .from("admin_config")
         .select("subscription_domain,subscription_domain_history")
@@ -273,6 +278,7 @@ Deno.serve(async (req) => {
         software_force_update: config.softwareForceUpdate === true,
         software_emergency_nodes_enabled: emergencyNodesEnabled,
         software_emergency_subscription_url: emergencySubscriptionUrl.slice(0, 2000),
+        site_background_template: siteBackgroundTemplate,
       };
 
       const { error } = await supabase

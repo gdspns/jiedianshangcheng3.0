@@ -12,6 +12,7 @@ import VisitorAnalyticsPanel from "@/components/VisitorAnalyticsPanel";
 import PortalLoginAnalyticsPanel from "@/components/PortalLoginAnalyticsPanel";
 import SoftwareTelemetryPanel from "@/components/SoftwareTelemetryPanel";
 import { publicImageUrl } from "@/lib/publicImage";
+import { siteBackgroundOptions, type SiteBackgroundTemplate } from "@/lib/siteBackground";
 
 interface Tutorial {
   id: string;
@@ -95,6 +96,7 @@ interface AdminConfigData {
   softwareForceUpdate: boolean;
   softwareEmergencyNodesEnabled: boolean;
   softwareEmergencySubscriptionUrl: string;
+  siteBackgroundTemplate: SiteBackgroundTemplate;
 }
 
 interface TopupPackageConfig {
@@ -272,6 +274,7 @@ const defaultConfig: AdminConfigData = {
   softwareForceUpdate: false,
   softwareEmergencyNodesEnabled: false,
   softwareEmergencySubscriptionUrl: "",
+  siteBackgroundTemplate: "apito-cream",
 };
 
 export default function AdminDashboard() {
@@ -1120,6 +1123,50 @@ export default function AdminDashboard() {
 
           {/* 面板对接配置 */}
           <TabsContent value="panel">
+            <div className="mb-6 bg-card p-6 rounded-2xl shadow-sm border border-border">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+                <div>
+                  <h2 className="text-xl font-bold text-admin-primary">网站背景模板</h2>
+                  <p className="text-sm text-muted-foreground mt-1">统一应用于着陆页、用户登录页和登录后的用户后台，不影响管理员控制台。</p>
+                </div>
+                <button
+                  onClick={() => handleSave("saveSiteBackground")}
+                  disabled={!!btnStatus["saveSiteBackground"]}
+                  className="bg-admin-primary text-admin-primary-foreground px-5 py-2.5 rounded-lg font-bold hover:opacity-90 disabled:opacity-70"
+                >
+                  {btnStatus["saveSiteBackground"] || "保存背景模板"}
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                {siteBackgroundOptions.map((option) => {
+                  const active = config.siteBackgroundTemplate === option.value;
+                  const previewClass = option.value === "apito-cream"
+                    ? "from-[#fff9f3] via-[#f5f0e8] to-[#e9c098]"
+                    : option.value === "apito-amber"
+                      ? "from-[#130c05] via-[#3a2010] to-[#d4841a]"
+                      : option.value === "aurora"
+                        ? "from-[#071021] via-[#233b8f] to-[#7c3aed]"
+                        : "from-[#0d1117] via-[#161b22] to-[#2b3442]";
+                  return (
+                    <button
+                      type="button"
+                      key={option.value}
+                      onClick={() => setConfig({ ...config, siteBackgroundTemplate: option.value })}
+                      className={`text-left rounded-xl border-2 overflow-hidden transition-all ${active ? "border-admin-primary ring-2 ring-admin-primary/20" : "border-border hover:border-admin-primary/50"}`}
+                    >
+                      <div className={`h-20 bg-gradient-to-br ${previewClass} relative`}>
+                        <div className="absolute inset-3 rounded-lg border border-white/25 bg-white/10 backdrop-blur-sm" />
+                        {active && <span className="absolute top-2 right-2 rounded-full bg-admin-primary text-admin-primary-foreground px-2 py-0.5 text-[10px] font-bold">当前选择</span>}
+                      </div>
+                      <div className="p-3 bg-background">
+                        <div className="font-bold text-sm">{option.label}</div>
+                        <div className="text-xs text-muted-foreground mt-1 leading-5">{option.description}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             {/* 第一行：面板对接 + 悬浮按钮 并排 */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-card p-6 rounded-2xl shadow-sm border border-border">

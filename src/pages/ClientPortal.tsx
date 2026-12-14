@@ -6,6 +6,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import { BookOpen } from "lucide-react";
 import { supabase, supabaseUrl } from "@/integrations/supabase/client";
 import { sanitizeRichHtml } from "@/lib/sanitize";
+import { siteBackgroundClass } from "@/lib/siteBackground";
 import {
   User,
   CreditCard,
@@ -111,6 +112,7 @@ interface PublicConfig {
   subscription_domain?: string;
   software_latest_version?: string;
   software_windows_download_url?: string;
+  site_background_template?: string;
 }
 
 interface TopupPackage {
@@ -1311,7 +1313,7 @@ export default function ClientPortal() {
   // Login screen
   if (!logged) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-4 pt-20 sm:pt-8 relative overflow-hidden bg-[#070b16] text-slate-100 before:absolute before:inset-0 before:bg-[radial-gradient(900px_420px_at_15%_-10%,rgba(236,72,153,.18),transparent_70%),radial-gradient(760px_420px_at_90%_8%,rgba(139,92,246,.20),transparent_70%)] before:pointer-events-none">
+      <div className={`${siteBackgroundClass(config?.site_background_template)} flex flex-col items-center justify-center p-4 pt-20 sm:pt-8 overflow-hidden`}>
         <Link
           to="/"
           className="absolute top-4 left-4 text-base font-bold text-slate-300 hover:text-white transition-colors z-20"
@@ -1421,7 +1423,7 @@ export default function ClientPortal() {
 
   // Main portal
   return (
-    <div className="bg-muted min-h-screen text-foreground">
+    <div className={`${siteBackgroundClass(config?.site_background_template)} text-foreground`}>
       {inboundMatching && (
         <div className="fixed inset-0 z-[100] bg-black/65 backdrop-blur-sm flex items-center justify-center px-6">
           <div className="w-full max-w-sm bg-card border border-client-primary/40 rounded-2xl p-8 text-center shadow-2xl">

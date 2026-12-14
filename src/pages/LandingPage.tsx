@@ -4,6 +4,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import { supabase } from "@/integrations/supabase/client";
 import { sanitizeRichHtml } from "@/lib/sanitize";
 import { publicImageUrl } from "@/lib/publicImage";
+import { siteBackgroundClass } from "@/lib/siteBackground";
 
 function parseLandingImages(raw: string): string[] {
   if (!raw) return [];
@@ -81,6 +82,7 @@ export default function LandingPage() {
   const [landingImages, setLandingImages] = useState<string[]>([]);
   const [windowsDownloadUrl, setWindowsDownloadUrl] = useState("");
   const [softwareVersion, setSoftwareVersion] = useState("");
+  const [backgroundTemplate, setBackgroundTemplate] = useState("apito-cream");
   const [publicConfigLoaded, setPublicConfigLoaded] = useState(false);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [heroImageReady, setHeroImageReady] = useState(false);
@@ -95,6 +97,7 @@ export default function LandingPage() {
         if (row?.landing_image) setLandingImages(parseLandingImages(row.landing_image));
         setWindowsDownloadUrl(String(row?.software_windows_download_url || "").trim());
         setSoftwareVersion(String(row?.software_latest_version || "").trim());
+        setBackgroundTemplate(String(row?.site_background_template || "apito-cream"));
       } finally {
         setPublicConfigLoaded(true);
       }
@@ -155,6 +158,33 @@ export default function LandingPage() {
           --lp-text-dark: #e6edf3;
           --lp-text-gray: #8b949e;
           --lp-card-bg: #161b22;
+        }
+        .landing-page.site-theme-apito-cream,
+        .dark .landing-page.site-theme-apito-cream {
+          --lp-primary: #c4683e;
+          --lp-primary-hover: #a65f18;
+          --lp-bg: transparent;
+          --lp-text-dark: #252525;
+          --lp-text-gray: #6d4a2a;
+          --lp-card-bg: rgba(255,249,243,.86);
+        }
+        .landing-page.site-theme-apito-amber,
+        .dark .landing-page.site-theme-apito-amber {
+          --lp-primary: #e6984a;
+          --lp-primary-hover: #f3bc85;
+          --lp-bg: transparent;
+          --lp-text-dark: #fff1e4;
+          --lp-text-gray: #d5b894;
+          --lp-card-bg: rgba(30,18,6,.84);
+        }
+        .landing-page.site-theme-aurora,
+        .dark .landing-page.site-theme-aurora {
+          --lp-primary: #60a5fa;
+          --lp-primary-hover: #818cf8;
+          --lp-bg: transparent;
+          --lp-text-dark: #eef2ff;
+          --lp-text-gray: #a5b4d4;
+          --lp-card-bg: rgba(11,20,48,.84);
         }
         .landing-page * { margin: 0; padding: 0; box-sizing: border-box; }
         .lp-header { background-color: var(--lp-card-bg); box-shadow: 0 2px 10px rgba(0,0,0,0.05); padding: 15px 5%; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
@@ -295,7 +325,7 @@ export default function LandingPage() {
         }
       `}</style>
 
-      <div className="landing-page">
+      <div className={`landing-page ${siteBackgroundClass(backgroundTemplate)}`}>
         {/* Header */}
         <header className="lp-header">
           <a href="#" className="lp-logo">

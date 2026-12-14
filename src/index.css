@@ -99,6 +99,104 @@
   }
 }
 
+/* Public website background templates. Applied only to the landing page,
+   portal login and logged-in user center; the administrator console keeps its
+   own neutral workspace theme. */
+.site-surface {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  background-attachment: fixed;
+  transition: background-color .35s ease, color .35s ease;
+}
+
+.site-surface::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-size: cover;
+  background-attachment: fixed;
+}
+
+.site-theme-apito-cream,
+.dark .site-theme-apito-cream {
+  --background: 38 42% 95%;
+  --foreground: 25 28% 15%;
+  --card: 42 45% 98%;
+  --card-foreground: 25 28% 15%;
+  --popover: 42 45% 98%;
+  --popover-foreground: 25 28% 15%;
+  --muted: 34 28% 90%;
+  --muted-foreground: 28 14% 40%;
+  --secondary: 34 32% 91%;
+  --secondary-foreground: 25 28% 15%;
+  --border: 30 24% 82%;
+  --input: 30 24% 82%;
+  --client-primary: 21 58% 58%;
+  --admin-primary: 28 64% 48%;
+  background-color: #f5f0e8;
+  color: #252525;
+}
+.site-theme-apito-cream::before {
+  background:
+    radial-gradient(900px 560px at 8% -8%, rgba(243,188,133,.45), transparent 68%),
+    radial-gradient(760px 520px at 94% 8%, rgba(212,121,89,.24), transparent 70%),
+    radial-gradient(800px 500px at 55% 105%, rgba(212,132,26,.13), transparent 72%),
+    linear-gradient(135deg, rgba(255,249,243,.78), rgba(245,240,232,.90));
+}
+
+.site-theme-apito-amber,
+.dark .site-theme-apito-amber {
+  --background: 28 58% 5%;
+  --foreground: 32 45% 93%;
+  --card: 28 42% 9%;
+  --card-foreground: 32 45% 93%;
+  --popover: 28 42% 9%;
+  --popover-foreground: 32 45% 93%;
+  --muted: 29 28% 15%;
+  --muted-foreground: 31 24% 67%;
+  --secondary: 29 28% 15%;
+  --secondary-foreground: 32 45% 93%;
+  --border: 29 27% 22%;
+  --input: 29 27% 22%;
+  --client-primary: 27 66% 51%;
+  background-color: #130c05;
+}
+.site-theme-apito-amber::before {
+  background:
+    radial-gradient(900px 520px at 50% -12%, rgba(230,152,74,.30), transparent 70%),
+    radial-gradient(720px 520px at 92% 20%, rgba(212,121,89,.20), transparent 72%),
+    linear-gradient(145deg, #130c05, #1e1206 48%, #0d0806);
+}
+
+.site-theme-aurora,
+.dark .site-theme-aurora {
+  --background: 224 62% 7%;
+  --foreground: 215 45% 96%;
+  --card: 224 48% 11%;
+  --card-foreground: 215 45% 96%;
+  --popover: 224 48% 11%;
+  --popover-foreground: 215 45% 96%;
+  --muted: 221 32% 18%;
+  --muted-foreground: 218 20% 68%;
+  --secondary: 221 32% 18%;
+  --secondary-foreground: 215 45% 96%;
+  --border: 220 31% 25%;
+  --input: 220 31% 25%;
+  background-color: #081125;
+}
+.site-theme-aurora::before {
+  background:
+    radial-gradient(800px 520px at 8% 0%, rgba(37,99,235,.34), transparent 70%),
+    radial-gradient(760px 520px at 94% 12%, rgba(168,85,247,.30), transparent 72%),
+    radial-gradient(700px 500px at 50% 108%, rgba(20,184,166,.18), transparent 70%),
+    linear-gradient(145deg, #071021, #0b1430 52%, #100b28);
+}
+
+.site-theme-classic::before { display: none; }
+
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
