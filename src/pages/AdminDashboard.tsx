@@ -1769,7 +1769,7 @@ export default function AdminDashboard() {
               <div className="bg-card p-6 rounded-2xl shadow-sm border border-border">
                 <h2 className="text-xl font-bold mb-2 flex flex-wrap items-center gap-2 text-client-primary border-b border-border pb-3">
                   <span className="inline-flex items-center"><Smartphone className="w-5 h-5 mr-2" />个人收款码（IP520 收款监听）</span>
-                  <a href="https://xz.ip520.top/windows/monitor-latest.apk" className="ml-auto inline-flex items-center rounded-lg bg-client-primary px-4 py-2 text-sm font-bold text-client-primary-foreground hover:opacity-90">安卓客户端收款监听</a>
+                  <a href="https://xz.ip520.top/windows/monitor-latest.apk?v=997d649" className="ml-auto inline-flex items-center rounded-lg bg-client-primary px-4 py-2 text-sm font-bold text-client-primary-foreground hover:opacity-90">安卓客户端收款监听</a>
                 </h2>
                 <p className="text-xs text-muted-foreground mb-5">手机需安装并保持 IP520 收款监听在线。系统按平台、实付金额和时间唯一匹配订单；同金额存在歧义时不会自动发货。</p>
                 <label className="mb-5 flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/5 p-4 cursor-pointer">
