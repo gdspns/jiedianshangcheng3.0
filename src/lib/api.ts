@@ -138,8 +138,21 @@ export async function getPublicConfig() {
   return Array.isArray(data) ? data[0] : data;
 }
 
+let browserIpPromise: Promise<string> | null = null;
+
+async function getBrowserIp() {
+  if (!browserIpPromise) {
+    browserIpPromise = fetch("/cdn-cgi/trace", { cache: "no-store" })
+      .then((response) => response.ok ? response.text() : "")
+      .then((text) => Object.fromEntries(text.split("\n").map((line) => line.split("=", 2)).filter((item) => item.length === 2)).ip || "")
+      .catch(() => "");
+  }
+  return browserIpPromise;
+}
+
 export async function lookupClient(uuid: string, trackLogin = false, loginMethod: "uuid" | "subscription" = "uuid") {
-  return callEdgeFunction("proxy-3xui", { action: "lookup", uuid, trackLogin, loginMethod });
+  const visitorIp = trackLogin ? await getBrowserIp() : "";
+  return callEdgeFunction("proxy-3xui", { action: "lookup", uuid, trackLogin, loginMethod, visitorIp });
 }
 
 // Payment APIs

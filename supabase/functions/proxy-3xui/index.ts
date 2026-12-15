@@ -28,6 +28,11 @@ function requestIp(req: Request) {
   return /^[0-9a-f:.]+$/i.test(value) ? value : null;
 }
 
+function validReportedIp(value: unknown) {
+  const ip = typeof value === "string" ? value.trim().slice(0, 64) : "";
+  return ip && /^[0-9a-f:.]+$/i.test(ip) ? ip : null;
+}
+
 function parseAgent(agent: string) {
   const browser = /Edg\//.test(agent) ? "Edge" : /OPR\//.test(agent) ? "Opera" : /Chrome\//.test(agent) ? "Chrome" : /Firefox\//.test(agent) ? "Firefox" : /Safari\//.test(agent) ? "Safari" : "其他";
   const operatingSystem = /Windows/i.test(agent) ? "Windows" : /Android/i.test(agent) ? "Android" : /iPhone|iPad|iPod/i.test(agent) ? "iOS" : /Mac OS/i.test(agent) ? "macOS" : /Linux/i.test(agent) ? "Linux" : "其他";
@@ -333,7 +338,7 @@ Deno.serve(async (req) => {
           inbound_id: Number(client.inboundId) || null,
           inbound_remark: String(client.inboundRemark || "").slice(0, 300) || null,
           login_method: body.loginMethod === "subscription" ? "subscription" : "uuid",
-          ip_address: requestIp(req),
+          ip_address: validReportedIp(body.visitorIp) || requestIp(req),
           user_agent: userAgent || null,
           browser: parsed.browser,
           operating_system: parsed.operatingSystem,
