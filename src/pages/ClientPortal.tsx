@@ -2423,7 +2423,11 @@ export default function ClientPortal() {
                             <span className="block text-xs text-muted-foreground">≈ ¥{checkoutData.price}</span>
                           </>
                         ) : (
-                          <span className="text-2xl font-extrabold text-client-primary">¥{(payableAmount ?? checkoutData.price).toFixed(2)}</span>
+                          {selectedMethod.startsWith("personal_") && payableAmount === null ? (
+                            <span className="text-right"><span className="block text-xl font-extrabold text-client-primary">¥{checkoutData.price.toFixed(2)} + 随机1～9分</span><span className="text-[11px] text-warning">确认后生成唯一实付金额</span></span>
+                          ) : (
+                            <span className="text-2xl font-extrabold text-client-primary">¥{(payableAmount ?? checkoutData.price).toFixed(2)}</span>
+                          )}
                         )}
                       </div>
                     </div>
