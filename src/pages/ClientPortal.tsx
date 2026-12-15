@@ -798,6 +798,7 @@ export default function ClientPortal() {
     setOrderId("");
     setQrCodeUrl("");
     setPayUrl("");
+    setPayableAmount(null);
     setCountdown(0);
     setAutoCheckCount(0);
     setNewClientCredentials(null);
@@ -951,6 +952,7 @@ export default function ClientPortal() {
           setCryptoPrice(0);
           setQrCodeUrl("");
           setPayUrl("");
+          setPayableAmount(null);
           setAutoCheckCount(0);
           return 0;
         }
@@ -1161,6 +1163,7 @@ export default function ClientPortal() {
 
       if (res?.orderId) {
         setOrderId(res.orderId);
+        setPayableAmount(res.payableAmount ? Number(res.payableAmount) : null);
         if (!isCrypto && res.qrCode) {
           setQrCodeUrl(res.qrCode);
         }
