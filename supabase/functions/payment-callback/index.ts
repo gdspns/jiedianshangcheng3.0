@@ -1494,7 +1494,7 @@ Deno.serve(async (req) => {
                 crypto_bep20_fallback_cny_per_usdt: Number(usdtCny.toFixed(6)),
               }).eq("id", rateConfig.id);
             }
-            const baseMicro = Math.floor((Number(finalAmount) / usdtCny) * 1_000_000);
+            const baseCents = Math.floor((Number(finalAmount) / usdtCny) * 100);
             const { data: occupied } = await supabase
               .from("orders")
               .select("crypto_amount")
@@ -1503,9 +1503,13 @@ Deno.serve(async (req) => {
               .gte("created_at", new Date(Date.now() - 30 * 60_000).toISOString());
             const used = new Set((occupied || []).map((item: any) => Number(Number(item.crypto_amount || 0).toFixed(6))));
             let selectedAmount = 0;
-            for (let attempt = 0; attempt < 32; attempt++) {
-              const tail = 100 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9900);
-              const candidate = Number(((baseMicro + tail) / 1_000_000).toFixed(6));
+            const offsets = Array.from({ length: 9 }, (_, index) => index + 1);
+            for (let index = offsets.length - 1; index > 0; index--) {
+              const randomIndex = crypto.getRandomValues(new Uint32Array(1))[0] % (index + 1);
+              [offsets[index], offsets[randomIndex]] = [offsets[randomIndex], offsets[index]];
+            }
+            for (const offset of offsets) {
+              const candidate = Number(((baseCents + offset) / 100).toFixed(2));
               if (!used.has(candidate)) { selectedAmount = candidate; break; }
             }
             if (!selectedAmount) throw new Error("待支付订单过多，请稍后再试");
