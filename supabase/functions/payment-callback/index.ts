@@ -1500,7 +1500,7 @@ Deno.serve(async (req) => {
               .select("crypto_amount")
               .eq("payment_method", "usdt_bep20")
               .eq("status", "pending")
-              .gte("created_at", new Date(Date.now() - 30 * 60_000).toISOString());
+              .gte("created_at", new Date(Date.now() - 10 * 60_000).toISOString());
             const used = new Set((occupied || []).map((item: any) => Number(Number(item.crypto_amount || 0).toFixed(6))));
             let selectedAmount = 0;
             const offsets = Array.from({ length: 9 }, (_, index) => index + 1);

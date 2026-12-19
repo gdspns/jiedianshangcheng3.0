@@ -943,7 +943,7 @@ export default function ClientPortal() {
   };
 
   const startPolling = (oid: string, isCrypto: boolean) => {
-    setCountdown(1200); // 20 minutes
+    setCountdown(600); // 10 minutes
     countdownRef.current = setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {
@@ -2608,7 +2608,7 @@ export default function ClientPortal() {
                               <div className="w-full bg-muted rounded-full h-1.5 mt-2">
                                 <div
                                   className={`h-1.5 rounded-full transition-all duration-1000 ${countdown < 120 ? "bg-destructive" : countdown < 300 ? "bg-warning" : "bg-client-primary"}`}
-                                  style={{ width: `${(countdown / 1200) * 100}%` }}
+                                  style={{ width: `${(countdown / 600) * 100}%` }}
                                 />
                               </div>
                             </div>
