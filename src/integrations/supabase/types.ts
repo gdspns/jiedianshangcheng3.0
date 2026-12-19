@@ -23,6 +23,13 @@ export type Database = {
           crypto_key: string | null
           crypto_trx: boolean
           crypto_usdt: boolean
+          crypto_bep20: boolean
+          crypto_bep20_address: string | null
+          crypto_bep20_rpc_url: string | null
+          crypto_bep20_backup_rpc_url: string | null
+          crypto_bep20_confirmations: number
+          crypto_bep20_fallback_cny_per_usdt: number
+          crypto_bep20_last_cny_per_usdt: number | null
           hupi_alipay: boolean
           hupi_alipay_app_id: string | null
           hupi_alipay_app_secret: string | null
@@ -81,6 +88,13 @@ export type Database = {
           crypto_key?: string | null
           crypto_trx?: boolean
           crypto_usdt?: boolean
+          crypto_bep20?: boolean
+          crypto_bep20_address?: string | null
+          crypto_bep20_rpc_url?: string | null
+          crypto_bep20_backup_rpc_url?: string | null
+          crypto_bep20_confirmations?: number
+          crypto_bep20_fallback_cny_per_usdt?: number
+          crypto_bep20_last_cny_per_usdt?: number | null
           hupi_alipay?: boolean
           hupi_alipay_app_id?: string | null
           hupi_alipay_app_secret?: string | null
@@ -139,6 +153,13 @@ export type Database = {
           crypto_key?: string | null
           crypto_trx?: boolean
           crypto_usdt?: boolean
+          crypto_bep20?: boolean
+          crypto_bep20_address?: string | null
+          crypto_bep20_rpc_url?: string | null
+          crypto_bep20_backup_rpc_url?: string | null
+          crypto_bep20_confirmations?: number
+          crypto_bep20_fallback_cny_per_usdt?: number
+          crypto_bep20_last_cny_per_usdt?: number | null
           hupi_alipay?: boolean
           hupi_alipay_app_id?: string | null
           hupi_alipay_app_secret?: string | null
@@ -847,6 +868,8 @@ export type Database = {
         Args: never
         Returns: {
           crypto_address: string
+          crypto_bep20: boolean
+          crypto_bep20_address: string
           crypto_trx: boolean
           crypto_usdt: boolean
           hupi_alipay: boolean

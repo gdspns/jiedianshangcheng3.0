@@ -377,6 +377,65 @@ async function extendExpiry(
 
 // USDT TRC20 contract address on TRON
 const USDT_CONTRACT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
+const BSC_USDT_CONTRACT = "0x55d398326f99059fF775485246999027B3197955";
+const BSC_TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+
+async function bscRpc(endpoint: string, method: string, params: unknown[]): Promise<any> {
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+  });
+  if (!response.ok) throw new Error(`BSC RPC HTTP ${response.status}`);
+  const payload = await response.json();
+  if (payload?.error || payload?.result == null) throw new Error(payload?.error?.message || "BSC RPC 返回无效");
+  return payload.result;
+}
+
+async function bscRpcWithFallback(config: any, method: string, params: unknown[]): Promise<any> {
+  const endpoints = [config.crypto_bep20_rpc_url, config.crypto_bep20_backup_rpc_url]
+    .map((value: any) => String(value || "").trim())
+    .filter((value: string, index: number, list: string[]) => /^https:\/\//i.test(value) && list.indexOf(value) === index);
+  let lastError: unknown = null;
+  for (const endpoint of endpoints) {
+    try { return await bscRpc(endpoint, method, params); } catch (error) { lastError = error; }
+  }
+  throw lastError || new Error("没有可用的 BSC RPC");
+}
+
+function usdtBep20AtomicAmount(amount: number): bigint {
+  const normalized = Number(amount).toFixed(6);
+  const [whole, fraction = ""] = normalized.split(".");
+  return BigInt(whole) * 10n ** 18n + BigInt(fraction.padEnd(18, "0").slice(0, 18));
+}
+
+async function checkBep20Transactions(config: any, expectedAmount: number): Promise<{ found: boolean; txHash?: string }> {
+  const wallet = String(config.crypto_bep20_address || "").trim().toLowerCase();
+  if (!/^0x[0-9a-f]{40}$/.test(wallet)) throw new Error("USDT-BEP20 收款地址未配置");
+  const latest = Number.parseInt(await bscRpcWithFallback(config, "eth_blockNumber", []), 16);
+  const confirmations = Math.max(1, Math.min(100, Number(config.crypto_bep20_confirmations) || 12));
+  const end = latest - confirmations;
+  const start = Math.max(0, end - 3600);
+  const expected = usdtBep20AtomicAmount(expectedAmount);
+  const recipientTopic = `0x${"0".repeat(24)}${wallet.slice(2)}`;
+  for (let from = start; from <= end; from += 1500) {
+    const to = Math.min(end, from + 1499);
+    const logs = await bscRpcWithFallback(config, "eth_getLogs", [{
+      address: BSC_USDT_CONTRACT,
+      fromBlock: `0x${from.toString(16)}`,
+      toBlock: `0x${to.toString(16)}`,
+      topics: [BSC_TRANSFER_TOPIC, null, recipientTopic],
+    }]);
+    for (const log of Array.isArray(logs) ? logs : []) {
+      try {
+        if (BigInt(log.data) === expected && /^0x[0-9a-fA-F]{64}$/.test(String(log.transactionHash || ""))) {
+          return { found: true, txHash: log.transactionHash };
+        }
+      } catch {}
+    }
+  }
+  return { found: false };
+}
 
 // Check TRC20 (USDT) transactions
 async function checkTrc20Transactions(address: string, apiKey: string, expectedAmount: number, sinceTimestamp: number): Promise<{ found: boolean; txHash?: string }> {
@@ -477,7 +536,10 @@ Deno.serve(async (req) => {
 
       // Get config
       const { data: config } = await supabase.from("admin_config").select("*").limit(1).single();
-      if (!config?.crypto_address || !config?.crypto_key) {
+      const isBep20 = order.crypto_currency === "USDT_BEP20" || order.payment_method === "usdt_bep20";
+      const tronConfigured = Boolean(config?.crypto_address && config?.crypto_key);
+      const bep20Configured = Boolean(config?.crypto_bep20 && config?.crypto_bep20_address && config?.crypto_bep20_rpc_url);
+      if ((isBep20 && !bep20Configured) || (!isBep20 && !tronConfigured)) {
         return new Response(JSON.stringify({ success: false, error: "加密货币配置未完成" }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -486,7 +548,9 @@ Deno.serve(async (req) => {
       const sinceTs = new Date(order.created_at).getTime();
       let result: { found: boolean; txHash?: string };
 
-      if (order.crypto_currency === "USDT") {
+      if (isBep20) {
+        result = await checkBep20Transactions(config, order.crypto_amount);
+      } else if (order.crypto_currency === "USDT") {
         result = await checkTrc20Transactions(config.crypto_address, config.crypto_key, order.crypto_amount, sinceTs);
       } else if (order.crypto_currency === "TRX") {
         result = await checkTrxTransactions(config.crypto_address, config.crypto_key, order.crypto_amount, sinceTs);
@@ -502,12 +566,30 @@ Deno.serve(async (req) => {
         });
       }
 
+      const { data: duplicateTx } = await supabase
+        .from("orders")
+        .select("id")
+        .eq("tx_hash", result.txHash)
+        .neq("id", order.id)
+        .limit(1)
+        .maybeSingle();
+      if (duplicateTx) {
+        return new Response(JSON.stringify({ success: false, error: "该链上交易已被其他订单使用" }), {
+          status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
       // Payment found! Update order
-      await supabase.from("orders").update({
+      const { data: claimedOrder } = await supabase.from("orders").update({
         status: "paid",
         paid_at: new Date().toISOString(),
         tx_hash: result.txHash,
-      }).eq("id", order.id);
+      }).eq("id", order.id).eq("status", "pending").select("id").maybeSingle();
+      if (!claimedOrder) {
+        return new Response(JSON.stringify({ success: false, error: "订单已由其他请求处理" }), {
+          status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
 
       // Use order_type field to determine handling
       const isBuyNewOrder = order.order_type === "buy_new";

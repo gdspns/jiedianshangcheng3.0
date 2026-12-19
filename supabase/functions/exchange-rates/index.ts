@@ -4,12 +4,13 @@ const corsHeaders = {
 };
 
 // Cache rates for 10 minutes
-let cachedRates: { usdtCny: number; trxCny: number; updatedAt: number } | null = null;
+let cachedRates: { usdtCny: number; trxCny: number; usdtSource: "binance" | "fallback"; updatedAt: number } | null = null;
 const CACHE_TTL = 10 * 60 * 1000;
 
-async function fetchBinanceRates(): Promise<{ usdtCny: number; trxCny: number }> {
+async function fetchBinanceRates(): Promise<{ usdtCny: number; trxCny: number; usdtSource: "binance" | "fallback" }> {
   // 1. Get USDT/CNY from Binance P2P median price
   let usdtCny = 7.2; // fallback default
+  let usdtSource: "binance" | "fallback" = "fallback";
   try {
     const p2pRes = await fetch("https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search", {
       method: "POST",
@@ -30,6 +31,7 @@ async function fetchBinanceRates(): Promise<{ usdtCny: number; trxCny: number }>
         // Use median price
         prices.sort((a: number, b: number) => a - b);
         usdtCny = prices[Math.floor(prices.length / 2)];
+        usdtSource = "binance";
       }
     }
   } catch (e) {
@@ -42,6 +44,7 @@ async function fetchBinanceRates(): Promise<{ usdtCny: number; trxCny: number }>
         for (const item of convertData.data) {
           if (item.pair === "USDT_CNY" || item.pair === "USD_CNY") {
             usdtCny = parseFloat(item.rate);
+            usdtSource = "binance";
             break;
           }
         }
@@ -78,7 +81,7 @@ async function fetchBinanceRates(): Promise<{ usdtCny: number; trxCny: number }>
   // TRX/CNY = TRX/USDT * USDT/CNY
   const trxCny = trxUsdt > 0 ? trxUsdt * usdtCny : 0;
 
-  return { usdtCny, trxCny };
+  return { usdtCny, trxCny, usdtSource };
 }
 
 Deno.serve(async (req) => {
@@ -92,6 +95,7 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({
         usdtCny: cachedRates.usdtCny,
         trxCny: cachedRates.trxCny,
+        usdtSource: cachedRates.usdtSource,
         cached: true,
       }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -104,6 +108,7 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({
       usdtCny: rates.usdtCny,
       trxCny: rates.trxCny,
+      usdtSource: rates.usdtSource,
       cached: false,
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

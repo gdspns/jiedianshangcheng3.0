@@ -1288,7 +1288,7 @@ Deno.serve(async (req) => {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           });
         }
-        const supportedPaymentMethods = new Set(["wechat", "alipay", "wechat_official", "alipay_official", "personal_wechat", "personal_alipay", "usdt", "trx"]);
+        const supportedPaymentMethods = new Set(["wechat", "alipay", "wechat_official", "alipay_official", "personal_wechat", "personal_alipay", "usdt", "trx", "usdt_bep20"]);
         if (!supportedPaymentMethods.has(paymentMethod)) {
           return new Response(JSON.stringify({ error: "不支持的支付方式" }), {
             status: 400,
@@ -1442,6 +1442,19 @@ Deno.serve(async (req) => {
         }
 
         let personalQrUrl = "";
+        if (paymentMethod === "usdt_bep20") {
+          const { data: bep20Config } = await supabase
+            .from("admin_config")
+            .select("crypto_bep20,crypto_bep20_address,crypto_bep20_rpc_url,crypto_bep20_fallback_cny_per_usdt,crypto_bep20_last_cny_per_usdt")
+            .limit(1)
+            .maybeSingle();
+          if (!bep20Config?.crypto_bep20 || !/^0x[0-9a-fA-F]{40}$/.test(String(bep20Config.crypto_bep20_address || "")) || !/^https:\/\//i.test(String(bep20Config.crypto_bep20_rpc_url || ""))) {
+            return new Response(JSON.stringify({ error: "USDT-BEP20 收款未配置或未启用" }), { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+          }
+          if (!Number.isFinite(Number(finalCryptoAmount)) || Number(finalCryptoAmount) <= 0) {
+            return new Response(JSON.stringify({ error: "USDT-BEP20 应付金额无效，请重新获取汇率" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+          }
+        }
         if (paymentMethod === "personal_alipay" || paymentMethod === "personal_wechat") {
           const { data: personalConfig } = await supabase.from("admin_config").select("personal_alipay_enabled,personal_wechat_enabled,personal_alipay_qr_url,personal_wechat_qr_url,personal_payment_random_cents").limit(1).maybeSingle();
           const platform = paymentMethod === "personal_alipay" ? "alipay" : "wechat";
@@ -1463,6 +1476,45 @@ Deno.serve(async (req) => {
           }
         }
 
+        if (paymentMethod === "usdt_bep20") {
+          try {
+            const ratesResponse = await fetch(`${Deno.env.get("SUPABASE_URL")!}/functions/v1/exchange-rates`, {
+              headers: { Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!}`, apikey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")! },
+            });
+            const rates = await ratesResponse.json();
+            const liveRate = Number(rates?.usdtCny || 0);
+            const { data: rateConfig } = await supabase.from("admin_config").select("id,crypto_bep20_fallback_cny_per_usdt,crypto_bep20_last_cny_per_usdt").limit(1).maybeSingle();
+            const usdtCny = ratesResponse.ok && rates?.usdtSource === "binance" && Number.isFinite(liveRate) && liveRate > 0
+              ? liveRate
+              : Number(rateConfig?.crypto_bep20_last_cny_per_usdt || rateConfig?.crypto_bep20_fallback_cny_per_usdt || 0);
+            if (!Number.isFinite(usdtCny) || usdtCny <= 0) throw new Error("实时与备用汇率均不可用");
+            if (rates?.usdtSource === "binance" && rateConfig?.id) {
+              await supabase.from("admin_config").update({
+                crypto_bep20_last_cny_per_usdt: Number(usdtCny.toFixed(6)),
+                crypto_bep20_fallback_cny_per_usdt: Number(usdtCny.toFixed(6)),
+              }).eq("id", rateConfig.id);
+            }
+            const baseMicro = Math.floor((Number(finalAmount) / usdtCny) * 1_000_000);
+            const { data: occupied } = await supabase
+              .from("orders")
+              .select("crypto_amount")
+              .eq("payment_method", "usdt_bep20")
+              .eq("status", "pending")
+              .gte("created_at", new Date(Date.now() - 30 * 60_000).toISOString());
+            const used = new Set((occupied || []).map((item: any) => Number(Number(item.crypto_amount || 0).toFixed(6))));
+            let selectedAmount = 0;
+            for (let attempt = 0; attempt < 32; attempt++) {
+              const tail = 100 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9900);
+              const candidate = Number(((baseMicro + tail) / 1_000_000).toFixed(6));
+              if (!used.has(candidate)) { selectedAmount = candidate; break; }
+            }
+            if (!selectedAmount) throw new Error("待支付订单过多，请稍后再试");
+            finalCryptoAmount = selectedAmount;
+          } catch (error) {
+            return new Response(JSON.stringify({ error: `USDT-BEP20 汇率计算失败：${error instanceof Error ? error.message : String(error)}` }), { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+          }
+        }
+
         const tradeNo = `ORD${Date.now()}${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
 
         const { data: order, error } = await supabase
@@ -1477,7 +1529,7 @@ Deno.serve(async (req) => {
             order_type: normalizedOrderType,
             trade_no: tradeNo,
             crypto_amount: finalCryptoAmount || null,
-            crypto_currency: cryptoCurrency || null,
+            crypto_currency: paymentMethod === "usdt_bep20" ? "USDT_BEP20" : (cryptoCurrency || null),
             email: email || null,
             selected_plan_id: normalizedOrderType === "buy_new" ? (planId || null) : null,
             selected_region_id: normalizedOrderType === "buy_new" ? (regionId || null) : null,
@@ -1678,8 +1730,8 @@ Deno.serve(async (req) => {
             success: true,
             orderId: order.id,
             tradeNo,
-            cryptoAmount,
-            cryptoCurrency,
+            cryptoAmount: finalCryptoAmount,
+            cryptoCurrency: paymentMethod === "usdt_bep20" ? "USDT_BEP20" : cryptoCurrency,
           }),
           {
             headers: { ...corsHeaders, "Content-Type": "application/json" },

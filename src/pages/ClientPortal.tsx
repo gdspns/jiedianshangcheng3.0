@@ -107,6 +107,8 @@ interface PublicConfig {
   crypto_usdt: boolean;
   crypto_trx: boolean;
   crypto_address: string | null;
+  crypto_bep20?: boolean;
+  crypto_bep20_address?: string | null;
   topup_min_gb?: number;
   topup_price?: number;
   topup_large_min_gb?: number;
@@ -886,7 +888,7 @@ export default function ClientPortal() {
       setRatesLoading(false);
     }
 
-    const rate = rates ? (method === "usdt" ? rates.usdtCny : rates.trxCny) : 0;
+    const rate = rates ? (method === "usdt" || method === "usdt_bep20" ? rates.usdtCny : rates.trxCny) : 0;
     const rand = (Math.floor(Math.random() * 10) + 10) / 10000;
     if (rate > 0) {
       computedPrice = Number((checkoutData.price / rate + rand).toFixed(4));
@@ -911,11 +913,12 @@ export default function ClientPortal() {
         ...(checkoutData.type === "topup_traffic" && checkoutData.planId ? { topupPackageId: checkoutData.planId } : {}),
         ...(checkoutData.type === "buy_new" ? { planId: checkoutData.planId, regionId: checkoutData.regionId } : {}),
         cryptoAmount: computedPrice,
-        cryptoCurrency: method.toUpperCase(),
+        cryptoCurrency: method === "usdt_bep20" ? "USDT_BEP20" : method.toUpperCase(),
         ...(checkoutEmail.trim() ? { email: checkoutEmail.trim() } : {}),
       });
       if (res?.orderId) {
         setOrderId(res.orderId);
+        if (res.cryptoAmount) setCryptoPrice(Number(res.cryptoAmount));
         setPayableAmount(res.payableAmount ? Number(res.payableAmount) : null);
         setPayStatus("waiting");
         startPolling(res.orderId, true);
@@ -1145,7 +1148,7 @@ export default function ClientPortal() {
         }
       }
 
-      const isCrypto = ["usdt", "trx"].includes(selectedMethod);
+      const isCrypto = ["usdt", "trx", "usdt_bep20"].includes(selectedMethod);
       const res = await createOrder({
         uuid,
         planName: checkoutData.planName,
@@ -1157,12 +1160,13 @@ export default function ClientPortal() {
         ...(checkoutData.type === "topup_traffic" ? { gb: (checkoutData.months || 0) } : {}),
         ...(checkoutData.type === "topup_traffic" && checkoutData.planId ? { topupPackageId: checkoutData.planId } : {}),
         ...(checkoutData.type === "buy_new" ? { planId: checkoutData.planId, regionId: checkoutData.regionId } : {}),
-        ...(isCrypto ? { cryptoAmount: cryptoPrice, cryptoCurrency: selectedMethod.toUpperCase() } : {}),
+        ...(isCrypto ? { cryptoAmount: cryptoPrice, cryptoCurrency: selectedMethod === "usdt_bep20" ? "USDT_BEP20" : selectedMethod.toUpperCase() } : {}),
         ...(checkoutEmail.trim() ? { email: checkoutEmail.trim() } : {}),
       });
 
       if (res?.orderId) {
         setOrderId(res.orderId);
+        if (res.cryptoAmount) setCryptoPrice(Number(res.cryptoAmount));
         setPayableAmount(res.payableAmount ? Number(res.payableAmount) : null);
         if (!isCrypto && res.qrCode) {
           setQrCodeUrl(res.qrCode);
@@ -2527,9 +2531,19 @@ export default function ClientPortal() {
                             <span className="font-bold">TRX (波场)</span>
                           </button>
                         )}
+                        {config.crypto_bep20 && (
+                          <button
+                            onClick={() => handleSelectCrypto("usdt_bep20")}
+                            className={`p-4 rounded-xl border-2 flex flex-col items-center justify-center transition-all ${selectedMethod === "usdt_bep20" ? "border-warning bg-warning/10 text-warning" : "border-border hover:border-warning/50"}`}
+                          >
+                            <Bitcoin className="w-8 h-8 mb-2 text-warning" />
+                            <span className="font-bold">USDT (BEP20)</span>
+                            <span className="text-[11px] text-muted-foreground">BNB Smart Chain</span>
+                          </button>
+                        )}
                       </div>
 
-                      {selectedMethod && !["usdt", "trx"].includes(selectedMethod) && (
+                      {selectedMethod && !["usdt", "trx", "usdt_bep20"].includes(selectedMethod) && (
                         <button
                           onClick={confirmPayment}
                           disabled={orderCreating || (!!noStockContact && noStockContact === checkoutEmail.trim())}
@@ -2558,7 +2572,7 @@ export default function ClientPortal() {
                         </div>
                       )}
 
-                      {payStatus === "waiting" && ["usdt", "trx"].includes(selectedMethod) && (
+                      {payStatus === "waiting" && ["usdt", "trx", "usdt_bep20"].includes(selectedMethod) && (
                         <div>
                           {/* Step indicators */}
                           <div className="flex items-center justify-center gap-2 mb-6">
@@ -2605,11 +2619,11 @@ export default function ClientPortal() {
                           </div>
                           {exchangeRates && (
                             <p className="text-xs text-muted-foreground mb-2">
-                              实时汇率 (币安)：1 {selectedMethod.toUpperCase()} ≈ ¥
-                              {(selectedMethod === "usdt" ? exchangeRates.usdtCny : exchangeRates.trxCny).toFixed(4)}
+                              实时汇率 (币安)：1 {selectedMethod === "usdt_bep20" ? "USDT" : selectedMethod.toUpperCase()} ≈ ¥
+                              {(selectedMethod === "usdt" || selectedMethod === "usdt_bep20" ? exchangeRates.usdtCny : exchangeRates.trxCny).toFixed(4)}
                             </p>
                           )}
-                          <p className="text-muted-foreground mb-2">应付总额 ({selectedMethod.toUpperCase()})</p>
+                          <p className="text-muted-foreground mb-2">应付总额 ({selectedMethod === "usdt_bep20" ? "USDT-BEP20" : selectedMethod.toUpperCase()})</p>
                           <div className="flex items-center justify-center gap-3 mb-4">
                             <span className="text-4xl font-extrabold text-client-primary">{cryptoPrice}</span>
                             <button
@@ -2623,11 +2637,11 @@ export default function ClientPortal() {
 
                           {/* Crypto address with copy and QR */}
                           <div className="mb-4">
-                            <p className="text-xs text-muted-foreground mb-1.5 font-bold">收款地址 (TRC20)</p>
+                            <p className="text-xs text-muted-foreground mb-1.5 font-bold">收款地址 ({selectedMethod === "usdt_bep20" ? "BEP20 / BSC" : "TRC20"})</p>
                             <div className="flex items-center gap-2 bg-muted p-3 rounded-lg border border-border">
-                              <span className="flex-1 font-mono text-sm text-muted-foreground break-all">{config.crypto_address}</span>
+                              <span className="flex-1 font-mono text-sm text-muted-foreground break-all">{selectedMethod === "usdt_bep20" ? config.crypto_bep20_address : config.crypto_address}</span>
                               <button
-                                onClick={() => copyWithFeedback(config.crypto_address || "", "crypto-addr")}
+                                onClick={() => copyWithFeedback((selectedMethod === "usdt_bep20" ? config.crypto_bep20_address : config.crypto_address) || "", "crypto-addr")}
                                 className="shrink-0 p-2 rounded-lg bg-client-primary/10 hover:bg-client-primary/20 transition-colors"
                                 title="复制地址"
                               >
@@ -2637,10 +2651,10 @@ export default function ClientPortal() {
                           </div>
 
                           {/* QR code for address */}
-                          {config.crypto_address && (
+                          {(selectedMethod === "usdt_bep20" ? config.crypto_bep20_address : config.crypto_address) && (
                             <div className="flex flex-col items-center mb-6">
                               <div className="bg-white p-4 rounded-2xl shadow-md border-2 border-client-primary/20">
-                                <QRCodeSVG value={config.crypto_address} size={200} level="H" includeMargin />
+                                <QRCodeSVG value={(selectedMethod === "usdt_bep20" ? config.crypto_bep20_address : config.crypto_address) || ""} size={200} level="H" includeMargin />
                               </div>
                               <p className="text-xs text-center text-muted-foreground mt-2 font-medium">📱 扫码复制收款地址</p>
                             </div>
@@ -2671,7 +2685,7 @@ export default function ClientPortal() {
                         </div>
                       )}
 
-                      {payStatus === "waiting" && !["usdt", "trx"].includes(selectedMethod) && (
+                      {payStatus === "waiting" && !["usdt", "trx", "usdt_bep20"].includes(selectedMethod) && (
                         <div>
                           <div className="bg-success/10 text-success p-3 rounded-lg mb-4 text-sm font-bold border border-success/20">
                             ✅ 订单已创建，请扫码支付

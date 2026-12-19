@@ -102,6 +102,13 @@ Deno.serve(async (req) => {
         cryptoKey: data.crypto_key || "",
         cryptoUsdt: data.crypto_usdt,
         cryptoTrx: data.crypto_trx,
+        cryptoBep20: data.crypto_bep20 ?? false,
+        cryptoBep20Address: data.crypto_bep20_address || "",
+        cryptoBep20RpcUrl: data.crypto_bep20_rpc_url || "https://bsc-dataseed.binance.org",
+        cryptoBep20BackupRpcUrl: data.crypto_bep20_backup_rpc_url || "https://bsc-dataseed1.defibit.io",
+        cryptoBep20Confirmations: data.crypto_bep20_confirmations ?? 12,
+        cryptoBep20FallbackCnyPerUsdt: Number(data.crypto_bep20_fallback_cny_per_usdt ?? 7.2),
+        cryptoBep20LastCnyPerUsdt: Number(data.crypto_bep20_last_cny_per_usdt ?? 0),
         priceExclusiveMonth: data.price_exclusive_month,
         priceExclusiveQuarter: data.price_exclusive_quarter,
         priceExclusiveYear: data.price_exclusive_year,
@@ -222,6 +229,17 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ error: "内置应急节点必须填写 HTTPS 订阅链接" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
       const emergencyNodesEnabled = config.softwareEmergencyNodesEnabled === true && Boolean(emergencySubscriptionUrl);
+      const bep20Address = String(config.cryptoBep20Address || "").trim();
+      const bep20RpcUrl = String(config.cryptoBep20RpcUrl || "").trim().replace(/\/+$/, "");
+      const bep20BackupRpcUrl = String(config.cryptoBep20BackupRpcUrl || "").trim().replace(/\/+$/, "");
+      if (config.cryptoBep20 === true) {
+        if (!/^0x[0-9a-fA-F]{40}$/.test(bep20Address)) {
+          return new Response(JSON.stringify({ error: "启用 USDT-BEP20 前，请填写正确的 0x BSC 收款地址" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
+        if (!/^https:\/\//i.test(bep20RpcUrl) || (bep20BackupRpcUrl && !/^https:\/\//i.test(bep20BackupRpcUrl))) {
+          return new Response(JSON.stringify({ error: "BSC RPC 地址必须使用 HTTPS" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
+      }
       const allowedBackgroundTemplates = new Set(["apito-cream", "apito-amber", "aurora", "classic"]);
       const siteBackgroundTemplate = allowedBackgroundTemplates.has(String(config.siteBackgroundTemplate || ""))
         ? String(config.siteBackgroundTemplate)
@@ -269,6 +287,12 @@ Deno.serve(async (req) => {
         crypto_key: config.cryptoKey,
         crypto_usdt: config.cryptoUsdt,
         crypto_trx: config.cryptoTrx,
+        crypto_bep20: config.cryptoBep20 === true,
+        crypto_bep20_address: bep20Address,
+        crypto_bep20_rpc_url: bep20RpcUrl || "https://bsc-dataseed.binance.org",
+        crypto_bep20_backup_rpc_url: bep20BackupRpcUrl,
+        crypto_bep20_confirmations: Math.max(1, Math.min(100, Math.floor(Number(config.cryptoBep20Confirmations) || 12))),
+        crypto_bep20_fallback_cny_per_usdt: Math.max(0.01, Number(config.cryptoBep20FallbackCnyPerUsdt) || Number(config.cryptoBep20LastCnyPerUsdt) || 7.2),
         price_exclusive_month: config.priceExclusiveMonth,
         price_exclusive_quarter: config.priceExclusiveQuarter,
         price_exclusive_year: config.priceExclusiveYear,
