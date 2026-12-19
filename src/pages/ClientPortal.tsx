@@ -2660,6 +2660,30 @@ export default function ClientPortal() {
                             </div>
                           )}
 
+                          {selectedMethod === "usdt_bep20" && (
+                            <div className="mb-6 rounded-xl border border-warning/40 bg-warning/10 p-4 text-left space-y-3">
+                              <h4 className="font-extrabold text-warning">⚠️ 务必按动态金额精确转账</h4>
+                              <div className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm items-center">
+                                <span className="text-muted-foreground">本订单链上必须到账</span>
+                                <b className="font-mono text-foreground">{Number(cryptoPrice).toFixed(2)} USDT</b>
+                                <span className="text-muted-foreground">币安 BEP20 网络手续费</span>
+                                <b className="font-mono text-foreground">0.01 USDT</b>
+                                <span className="font-bold text-warning">币安「提币数量」请填写</span>
+                                <div className="flex items-center gap-2">
+                                  <b className="font-mono text-lg text-warning">{(Number(cryptoPrice) + 0.01).toFixed(2)} USDT</b>
+                                  <button onClick={() => copyWithFeedback((Number(cryptoPrice) + 0.01).toFixed(2), "bep20-send-amount")} className="p-1.5 rounded-md bg-warning/15 hover:bg-warning/25" title="复制币安提币数量">
+                                    {copiedKey === "bep20-send-amount" ? <CheckCircle2 className="w-4 h-4 text-success" /> : <Copy className="w-4 h-4 text-warning" />}
+                                  </button>
+                                </div>
+                              </div>
+                              <div className="text-xs leading-5 text-muted-foreground space-y-1 border-t border-warning/20 pt-3">
+                                <p>币安教程：提币币种选择 <b>USDT</b> → 网络选择 <b>BNB Smart Chain（BEP20）</b> → 粘贴上方收款地址。</p>
+                                <p>币安会从提币数量中扣除 0.01 USDT 网络费，因此填写“应付金额 + 手续费”，链上实际到账才会等于本订单动态金额。</p>
+                                <p className="text-warning font-bold">请勿选择 ERC20、TRC20 或其他网络；少转、多转、抹掉随机尾数或转错币种都无法自动到账发货。</p>
+                              </div>
+                            </div>
+                          )}
+
                           {error && <p className="text-warning text-sm mb-3">{error}</p>}
 
                           {/* Auto-check indicator */}
