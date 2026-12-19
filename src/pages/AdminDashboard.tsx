@@ -1195,48 +1195,6 @@ export default function AdminDashboard() {
                 })}
               </div>
 
-              {/* USDT BEP20 */}
-              <div className="bg-card p-6 rounded-2xl shadow-sm border border-border">
-                <h2 className="text-xl font-bold mb-6 flex items-center text-client-primary border-b border-border pb-3">
-                  <Bitcoin className="w-5 h-5 mr-2" /> USDT-BEP20 设置（BSC 链上监听）
-                </h2>
-                <label className="flex items-center gap-2 cursor-pointer mb-4">
-                  <input type="checkbox" checked={config.cryptoBep20} onChange={e => setConfig({ ...config, cryptoBep20: e.target.checked })} className="w-5 h-5 rounded" />
-                  <span className="font-bold">启用 USDT-BEP20 收款</span>
-                </label>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="md:col-span-2">
-                    <label className="block text-sm font-semibold mb-1">BSC 收款钱包地址</label>
-                    <input value={config.cryptoBep20Address} onChange={e => setConfig({ ...config, cryptoBep20Address: e.target.value })} placeholder="0x...（只填写收款地址，不需要私钥）" className="w-full border border-input p-2.5 rounded-lg bg-background font-mono" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold mb-1">主 BSC RPC（HTTPS）</label>
-                    <input value={config.cryptoBep20RpcUrl} onChange={e => setConfig({ ...config, cryptoBep20RpcUrl: e.target.value })} className="w-full border border-input p-2.5 rounded-lg bg-background" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold mb-1">备用 BSC RPC（HTTPS）</label>
-                    <input value={config.cryptoBep20BackupRpcUrl} onChange={e => setConfig({ ...config, cryptoBep20BackupRpcUrl: e.target.value })} className="w-full border border-input p-2.5 rounded-lg bg-background" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold mb-1">确认区块数（建议 12）</label>
-                    <input type="number" min={1} max={100} value={config.cryptoBep20Confirmations} onChange={e => setConfig({ ...config, cryptoBep20Confirmations: Number(e.target.value) || 12 })} className="w-full border border-input p-2.5 rounded-lg bg-background" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold mb-1">备用手动汇率（1 USDT = ¥）</label>
-                    <input type="number" min={0.01} step={0.0001} value={config.cryptoBep20FallbackCnyPerUsdt} onChange={e => setConfig({ ...config, cryptoBep20FallbackCnyPerUsdt: Number(e.target.value) || 0 })} className="w-full border border-input p-2.5 rounded-lg bg-background" />
-                    <p className="text-xs text-muted-foreground mt-1">币安不可用时使用；系统会自动带出最近一次成功汇率。</p>
-                  </div>
-                  <div className="bg-muted p-3 rounded-lg border border-border text-sm">
-                    最近一次币安成功汇率：<b>{config.cryptoBep20LastCnyPerUsdt > 0 ? `1 USDT = ¥${config.cryptoBep20LastCnyPerUsdt.toFixed(4)}` : "暂无记录"}</b>
-                  </div>
-                  <div className="bg-client-primary/10 text-client-primary text-xs p-3 rounded-lg border border-client-primary/20">
-                    仅监听 BNB Smart Chain 上的官方 USDT-BEP20 合约。系统按订单精确尾数自动核验并防止交易哈希重复入账。
-                  </div>
-                </div>
-                <button onClick={() => handleSave("cryptoBep20")} disabled={!!btnStatus.cryptoBep20} className="w-full bg-client-primary text-client-primary-foreground py-3 rounded-lg font-bold hover:opacity-90 shadow-md flex justify-center items-center mt-4 disabled:opacity-70">
-                  <CheckCircle2 className="w-5 h-5 mr-2" /> {btnStatus.cryptoBep20 || "保存 USDT-BEP20 配置"}
-                </button>
-              </div>
             </div>
             {/* 第一行：面板对接 + 悬浮按钮 并排 */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1935,6 +1893,49 @@ export default function AdminDashboard() {
                 <button onClick={() => handleSave("crypto")} disabled={!!btnStatus["crypto"]}
                   className="w-full bg-accent text-accent-foreground py-3 rounded-lg font-bold hover:opacity-90 transition-colors shadow-md flex justify-center items-center mt-4 disabled:opacity-70">
                   <CheckCircle2 className="w-5 h-5 mr-2" /> {btnStatus["crypto"] || "保存加密货币配置"}
+                </button>
+              </div>
+
+              {/* USDT BEP20 */}
+              <div className="bg-card p-6 rounded-2xl shadow-sm border border-border">
+                <h2 className="text-xl font-bold mb-6 flex items-center text-client-primary border-b border-border pb-3">
+                  <Bitcoin className="w-5 h-5 mr-2" /> USDT-BEP20 设置（BSC 链上监听）
+                </h2>
+                <label className="flex items-center gap-2 cursor-pointer mb-4">
+                  <input type="checkbox" checked={config.cryptoBep20} onChange={e => setConfig({ ...config, cryptoBep20: e.target.checked })} className="w-5 h-5 rounded" />
+                  <span className="font-bold">启用 USDT-BEP20 收款</span>
+                </label>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-semibold mb-1">BSC 收款钱包地址</label>
+                    <input value={config.cryptoBep20Address} onChange={e => setConfig({ ...config, cryptoBep20Address: e.target.value })} placeholder="0x...（只填写收款地址，不需要私钥）" className="w-full border border-input p-2.5 rounded-lg bg-background font-mono" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold mb-1">主 BSC RPC（HTTPS）</label>
+                    <input value={config.cryptoBep20RpcUrl} onChange={e => setConfig({ ...config, cryptoBep20RpcUrl: e.target.value })} className="w-full border border-input p-2.5 rounded-lg bg-background" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold mb-1">备用 BSC RPC（HTTPS）</label>
+                    <input value={config.cryptoBep20BackupRpcUrl} onChange={e => setConfig({ ...config, cryptoBep20BackupRpcUrl: e.target.value })} className="w-full border border-input p-2.5 rounded-lg bg-background" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold mb-1">确认区块数（建议 12）</label>
+                    <input type="number" min={1} max={100} value={config.cryptoBep20Confirmations} onChange={e => setConfig({ ...config, cryptoBep20Confirmations: Number(e.target.value) || 12 })} className="w-full border border-input p-2.5 rounded-lg bg-background" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold mb-1">备用手动汇率（1 USDT = ¥）</label>
+                    <input type="number" min={0.01} step={0.0001} value={config.cryptoBep20FallbackCnyPerUsdt} onChange={e => setConfig({ ...config, cryptoBep20FallbackCnyPerUsdt: Number(e.target.value) || 0 })} className="w-full border border-input p-2.5 rounded-lg bg-background" />
+                    <p className="text-xs text-muted-foreground mt-1">币安不可用时使用；系统会自动带出最近一次成功汇率。</p>
+                  </div>
+                  <div className="bg-muted p-3 rounded-lg border border-border text-sm">
+                    最近一次币安成功汇率：<b>{config.cryptoBep20LastCnyPerUsdt > 0 ? `1 USDT = ¥${config.cryptoBep20LastCnyPerUsdt.toFixed(4)}` : "暂无记录"}</b>
+                  </div>
+                  <div className="bg-client-primary/10 text-client-primary text-xs p-3 rounded-lg border border-client-primary/20">
+                    仅监听 BNB Smart Chain 上的官方 USDT-BEP20 合约。系统按订单精确尾数自动核验并防止交易哈希重复入账。
+                  </div>
+                </div>
+                <button onClick={() => handleSave("cryptoBep20")} disabled={!!btnStatus.cryptoBep20} className="w-full bg-client-primary text-client-primary-foreground py-3 rounded-lg font-bold hover:opacity-90 shadow-md flex justify-center items-center mt-4 disabled:opacity-70">
+                  <CheckCircle2 className="w-5 h-5 mr-2" /> {btnStatus.cryptoBep20 || "保存 USDT-BEP20 配置"}
                 </button>
               </div>
             </div>
