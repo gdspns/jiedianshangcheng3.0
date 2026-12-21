@@ -24,6 +24,7 @@ import {
   Copy,
   Search,
   Download,
+  Globe2,
 } from "lucide-react";
 import {
   getPublicConfig,
@@ -119,6 +120,7 @@ interface PublicConfig {
   software_latest_version?: string;
   software_windows_download_url?: string;
   site_background_template?: string;
+  international_sms_url?: string;
 }
 
 interface TopupPackage {
@@ -1555,6 +1557,11 @@ export default function ClientPortal() {
           >
             <BookOpen className="w-5 h-5 mr-3" /> 使用教程
           </button>
+          {config.international_sms_url && (
+            <a href={config.international_sms_url} target="_blank" rel="noopener noreferrer" className="w-full flex items-center px-4 py-3 rounded-xl transition-all font-bold bg-card text-muted-foreground hover:bg-secondary hover:text-client-primary border border-border">
+              <Globe2 className="w-5 h-5 mr-3" /> 国际短信验证码
+            </a>
+          )}
           {windowsDownloadUrl && (
             <a
               href={windowsDownloadUrl}

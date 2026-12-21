@@ -132,6 +132,7 @@ Deno.serve(async (req) => {
         topupBlacklist: data.topup_blacklist || "",
         subscriptionDomain: data.subscription_domain || "dy.ip520.top",
         backupNodeDomain: data.backup_node_domain || "",
+        internationalSmsUrl: data.international_sms_url || "https://jm.ip520.top/",
         softwareNoticeEnabled: data.software_notice_enabled ?? false,
         softwareNotice: data.software_notice || "",
         softwareApiDomain: data.software_api_domain || "www.ip520.top",
@@ -206,6 +207,13 @@ Deno.serve(async (req) => {
         .replace(/:\d+$/, "");
       if (!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(softwareApiDomain)) {
         return new Response(JSON.stringify({ error: "软件接口域名格式不正确，请只填写域名，例如 www.ip520.top" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const internationalSmsUrl = String(config.internationalSmsUrl || "").trim();
+      if (internationalSmsUrl && !/^https:\/\//i.test(internationalSmsUrl)) {
+        return new Response(JSON.stringify({ error: "国际短信验证码入口必须使用 HTTPS 链接" }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -324,6 +332,7 @@ Deno.serve(async (req) => {
         subscription_domain: subscriptionDomain,
         subscription_domain_history: subscriptionDomainHistory,
         backup_node_domain: backupNodeDomain,
+        international_sms_url: internationalSmsUrl.slice(0, 1000),
         software_notice_enabled: config.softwareNoticeEnabled === true,
         software_notice: String(config.softwareNotice || "").trim().slice(0, 300),
         software_api_domain: softwareApiDomain,

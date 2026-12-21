@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Settings, Server, QrCode, Bitcoin, CheckCircle2, ShieldCheck, Plus, Trash2, Package, ClipboardList, Search, ChevronLeft, ChevronRight, ShoppingCart, CreditCard, MapPin, ChevronDown, BookOpen, FileText, CalendarDays, WalletCards, BarChart3, Megaphone } from "lucide-react";
+import { Settings, Server, QrCode, Bitcoin, CheckCircle2, ShieldCheck, Plus, Trash2, Package, ClipboardList, Search, ChevronLeft, ChevronRight, ShoppingCart, CreditCard, MapPin, ChevronDown, BookOpen, FileText, CalendarDays, WalletCards, BarChart3, Megaphone, Globe2 } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { getAdminConfig, saveAdminConfig, testPanelConnection, adminGetPlans, adminCreatePlan, adminUpdatePlan, adminDeletePlan, adminGetOrders, adminGetOrderRevenueStats, adminDeleteOrder, adminBatchDeleteOrders, adminGetRegions, adminCreateRegion, adminUpdateRegion, adminDeleteRegion, adminAssignPlanRegion, adminUnassignPlanRegion, adminChangePassword, adminGetTutorials, adminCreateTutorial, adminUpdateTutorial, adminDeleteTutorial, adminGetArticles, adminCreateArticle, adminUpdateArticle, adminDeleteArticle, adminGetRegionInbounds, adminCreateRegionInbound, adminUpdateRegionInbound, adminDeleteRegionInbound, adminAssignInboundPlan, adminUnassignInboundPlan, adminListPanels, adminCreatePanel, adminUpdatePanel, adminSetPrimaryPanel, adminDeletePanel, runAutoResetTraffic, adminListTrafficRules, adminCreateTrafficRule, adminUpdateTrafficRule, adminDeleteTrafficRule } from "@/lib/api";
 import TutorialContentEditor from "@/components/TutorialContentEditor";
@@ -96,6 +96,7 @@ interface AdminConfigData {
   topupBlacklist: string;
   subscriptionDomain: string;
   backupNodeDomain: string;
+  internationalSmsUrl: string;
   softwareNoticeEnabled: boolean;
   softwareNotice: string;
   softwareApiDomain: string;
@@ -286,6 +287,7 @@ const defaultConfig: AdminConfigData = {
   topupBlacklist: "",
   subscriptionDomain: "dy.ip520.top",
   backupNodeDomain: "",
+  internationalSmsUrl: "https://jm.ip520.top/",
   softwareNoticeEnabled: false,
   softwareNotice: "",
   softwareApiDomain: "www.ip520.top",
@@ -1151,7 +1153,24 @@ export default function AdminDashboard() {
 
           {/* 面板对接配置 */}
           <TabsContent value="panel">
-            <div className="mb-6 bg-card p-6 rounded-2xl shadow-sm border border-border">
+            <div className="sticky top-2 z-30 mb-6 bg-card/95 backdrop-blur p-3 rounded-2xl shadow-md border border-border">
+              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2">
+                {[
+                  ["panel-section-appearance", "页面背景", "背景模板"],
+                  ["panel-section-connections", "面板与客服", "3x-ui / 悬浮按钮"],
+                  ["panel-section-domains", "域名与入口", "订阅 / 备用 / 短信"],
+                  ["panel-section-notifications", "通知与安全", "邮件 / 图片 / 密码"],
+                  ["panel-section-traffic", "流量重置", "规则 / 定时任务"],
+                  ["panel-section-tools", "同步与备份", "同步 / 测试 / 备份"],
+                ].map(([id, label, hint]) => (
+                  <button key={id} type="button" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })} className="rounded-xl border border-border bg-background px-3 py-2 text-left hover:border-admin-primary hover:bg-admin-primary/5 transition-colors">
+                    <span className="block text-sm font-bold">{label}</span>
+                    <span className="block text-[11px] text-muted-foreground mt-0.5">{hint}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div id="panel-section-appearance" className="scroll-mt-28 mb-6 bg-card p-6 rounded-2xl shadow-sm border border-border">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
                 <div>
                   <h2 className="text-xl font-bold text-admin-primary">网站背景模板</h2>
@@ -1197,7 +1216,7 @@ export default function AdminDashboard() {
 
             </div>
             {/* 第一行：面板对接 + 悬浮按钮 并排 */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div id="panel-section-connections" className="scroll-mt-28 grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-card p-6 rounded-2xl shadow-sm border border-border">
                 <div className="flex items-center justify-between mb-6 border-b border-border pb-3">
                   <h2 className="text-xl font-bold flex items-center text-admin-primary">
@@ -1318,7 +1337,7 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            <div className="bg-card p-6 rounded-2xl shadow-sm border border-border mt-6">
+            <div id="panel-section-domains" className="scroll-mt-28 bg-card p-6 rounded-2xl shadow-sm border border-border mt-6">
               <h2 className="text-xl font-bold mb-4 flex items-center text-admin-primary border-b border-border pb-3">
                 <Server className="w-5 h-5 mr-2" /> 订阅链接域名
               </h2>
@@ -1342,6 +1361,22 @@ export default function AdminDashboard() {
                 <button onClick={() => handleSave("subscriptionDomain")} disabled={!!btnStatus["subscriptionDomain"]}
                   className="bg-admin-primary text-admin-primary-foreground px-6 py-2.5 rounded-lg font-bold hover:opacity-90 transition-colors shadow-md disabled:opacity-70 whitespace-nowrap">
                   {btnStatus["subscriptionDomain"] || "保存订阅域名"}
+                </button>
+              </div>
+            </div>
+
+            <div className="bg-card p-6 rounded-2xl shadow-sm border border-border mt-6">
+              <h2 className="text-xl font-bold mb-4 flex items-center text-admin-primary border-b border-border pb-3">
+                <Globe2 className="w-5 h-5 mr-2" /> 国际短信验证码入口
+              </h2>
+              <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-4 items-end">
+                <div>
+                  <label className="block text-sm font-semibold mb-1">跳转链接（HTTPS）</label>
+                  <input value={config.internationalSmsUrl} onChange={e => setConfig({ ...config, internationalSmsUrl: e.target.value })} placeholder="https://jm.ip520.top/" className="w-full border border-input p-2.5 rounded-lg bg-background" />
+                  <p className="text-xs text-muted-foreground mt-2">保存后，用户后台“Windows 客户端”上方会显示“国际短信验证码”菜单并跳转到此链接；清空则隐藏菜单。</p>
+                </div>
+                <button onClick={() => handleSave("internationalSmsUrl")} disabled={!!btnStatus.internationalSmsUrl} className="bg-admin-primary text-admin-primary-foreground px-6 py-2.5 rounded-lg font-bold hover:opacity-90 disabled:opacity-70 whitespace-nowrap">
+                  {btnStatus.internationalSmsUrl || "保存短信入口"}
                 </button>
               </div>
             </div>
@@ -1375,7 +1410,7 @@ export default function AdminDashboard() {
             </div>
 
             {/* 支付成功邮件通知 */}
-            <div className="mt-6">
+            <div id="panel-section-notifications" className="scroll-mt-28 mt-6">
               <div className="bg-card p-6 rounded-2xl shadow-sm border border-border">
                 <h2 className="text-xl font-bold mb-6 flex items-center text-admin-primary border-b border-border pb-3">
                   <Settings className="w-5 h-5 mr-2" /> 支付成功邮件通知 (Resend)
@@ -1546,7 +1581,7 @@ export default function AdminDashboard() {
 
 
               {/* 到期自动重置流量 */}
-              <div className="bg-card p-6 rounded-2xl shadow-sm border border-border">
+              <div id="panel-section-traffic" className="scroll-mt-28 bg-card p-6 rounded-2xl shadow-sm border border-border">
                 <h2 className="text-xl font-bold mb-3 flex items-center text-admin-primary border-b border-border pb-3">
                   <CheckCircle2 className="mr-2" /> 到期自动重置流量
                 </h2>
@@ -1708,7 +1743,7 @@ export default function AdminDashboard() {
                   )}
                 </div>
               </div>
-              <div className="bg-card p-6 rounded-2xl shadow-sm border border-border">
+              <div id="panel-section-tools" className="scroll-mt-28 bg-card p-6 rounded-2xl shadow-sm border border-border">
                 <CronStatusPanel />
               </div>
               <PanelSync token={token} panels={panels} />

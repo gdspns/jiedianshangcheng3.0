@@ -18,6 +18,7 @@ export type Database = {
         Row: {
           admin_password_hash: string
           backup_node_domain: string
+          international_sms_url: string
           created_at: string
           crypto_address: string | null
           crypto_key: string | null
@@ -83,6 +84,7 @@ export type Database = {
         Insert: {
           admin_password_hash?: string
           backup_node_domain?: string
+          international_sms_url?: string
           created_at?: string
           crypto_address?: string | null
           crypto_key?: string | null
@@ -148,6 +150,7 @@ export type Database = {
         Update: {
           admin_password_hash?: string
           backup_node_domain?: string
+          international_sms_url?: string
           created_at?: string
           crypto_address?: string | null
           crypto_key?: string | null
@@ -870,6 +873,7 @@ export type Database = {
           crypto_address: string
           crypto_bep20: boolean
           crypto_bep20_address: string
+          international_sms_url: string
           crypto_trx: boolean
           crypto_usdt: boolean
           hupi_alipay: boolean
