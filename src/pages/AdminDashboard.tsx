@@ -346,6 +346,7 @@ export default function AdminDashboard() {
   const [panels, setPanels] = useState<{ id: string; name: string; panel_url: string; panel_user: string; panel_pass: string; is_primary: boolean; enabled: boolean; sort_order: number }[]>([]);
   const [productGroupTab, setProductGroupTab] = useState<"new" | "renew">("new");
   const [productSubTab, setProductSubTab] = useState<"all" | "exclusive" | "shared">("all");
+  const [panelSection, setPanelSection] = useState<"appearance" | "connections" | "domains" | "notifications" | "traffic" | "tools">("connections");
   const navigate = useNavigate();
   const token = sessionStorage.getItem("admin_token") || "";
   const blacklistRules = useMemo(() => parseBlacklistRules(config.topupBlacklist), [config.topupBlacklist]);
@@ -1155,22 +1156,22 @@ export default function AdminDashboard() {
           <TabsContent value="panel">
             <div className="sticky top-2 z-30 mb-6 bg-card/95 backdrop-blur p-3 rounded-2xl shadow-md border border-border">
               <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2">
-                {[
-                  ["panel-section-appearance", "页面背景", "背景模板"],
-                  ["panel-section-connections", "面板与客服", "3x-ui / 悬浮按钮"],
-                  ["panel-section-domains", "域名与入口", "订阅 / 备用 / 短信"],
-                  ["panel-section-notifications", "通知与安全", "邮件 / 图片 / 密码"],
-                  ["panel-section-traffic", "流量重置", "规则 / 定时任务"],
-                  ["panel-section-tools", "同步与备份", "同步 / 测试 / 备份"],
-                ].map(([id, label, hint]) => (
-                  <button key={id} type="button" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })} className="rounded-xl border border-border bg-background px-3 py-2 text-left hover:border-admin-primary hover:bg-admin-primary/5 transition-colors">
+                {([
+                  ["appearance", "页面背景", "背景模板"],
+                  ["connections", "面板与客服", "3x-ui / 悬浮按钮"],
+                  ["domains", "域名与入口", "订阅 / 备用 / 短信"],
+                  ["notifications", "通知与安全", "邮件 / 图片 / 密码"],
+                  ["traffic", "流量重置", "规则 / 定时任务"],
+                  ["tools", "同步与备份", "同步 / 测试 / 备份"],
+                ] as const).map(([key, label, hint]) => (
+                  <button key={key} type="button" onClick={() => setPanelSection(key)} className={`rounded-xl border px-3 py-2 text-left transition-colors ${panelSection === key ? "border-admin-primary bg-admin-primary text-admin-primary-foreground shadow-sm" : "border-border bg-background hover:border-admin-primary hover:bg-admin-primary/5"}`}>
                     <span className="block text-sm font-bold">{label}</span>
-                    <span className="block text-[11px] text-muted-foreground mt-0.5">{hint}</span>
+                    <span className={`block text-[11px] mt-0.5 ${panelSection === key ? "text-admin-primary-foreground/80" : "text-muted-foreground"}`}>{hint}</span>
                   </button>
                 ))}
               </div>
             </div>
-            <div id="panel-section-appearance" className="scroll-mt-28 mb-6 bg-card p-6 rounded-2xl shadow-sm border border-border">
+            <div className={`${panelSection === "appearance" ? "" : "hidden"} mb-6 bg-card p-6 rounded-2xl shadow-sm border border-border`}>
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
                 <div>
                   <h2 className="text-xl font-bold text-admin-primary">网站背景模板</h2>
@@ -1216,7 +1217,7 @@ export default function AdminDashboard() {
 
             </div>
             {/* 第一行：面板对接 + 悬浮按钮 并排 */}
-            <div id="panel-section-connections" className="scroll-mt-28 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className={`${panelSection === "connections" ? "grid" : "hidden"} grid-cols-1 md:grid-cols-2 gap-6`}>
               <div className="bg-card p-6 rounded-2xl shadow-sm border border-border">
                 <div className="flex items-center justify-between mb-6 border-b border-border pb-3">
                   <h2 className="text-xl font-bold flex items-center text-admin-primary">
@@ -1337,7 +1338,7 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            <div id="panel-section-domains" className="scroll-mt-28 bg-card p-6 rounded-2xl shadow-sm border border-border mt-6">
+            <div className={`${panelSection === "domains" ? "" : "hidden"} bg-card p-6 rounded-2xl shadow-sm border border-border mt-6`}>
               <h2 className="text-xl font-bold mb-4 flex items-center text-admin-primary border-b border-border pb-3">
                 <Server className="w-5 h-5 mr-2" /> 订阅链接域名
               </h2>
@@ -1365,7 +1366,7 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            <div className="bg-card p-6 rounded-2xl shadow-sm border border-border mt-6">
+            <div className={`${panelSection === "domains" ? "" : "hidden"} bg-card p-6 rounded-2xl shadow-sm border border-border mt-6`}>
               <h2 className="text-xl font-bold mb-4 flex items-center text-admin-primary border-b border-border pb-3">
                 <Globe2 className="w-5 h-5 mr-2" /> 国际短信验证码入口
               </h2>
@@ -1381,7 +1382,7 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            <div className="bg-card p-6 rounded-2xl shadow-sm border border-border mt-6">
+            <div className={`${panelSection === "domains" ? "" : "hidden"} bg-card p-6 rounded-2xl shadow-sm border border-border mt-6`}>
               <h2 className="text-xl font-bold mb-4 flex items-center text-admin-primary border-b border-border pb-3">
                 <Server className="w-5 h-5 mr-2" /> 备用节点域名
               </h2>
@@ -1410,7 +1411,7 @@ export default function AdminDashboard() {
             </div>
 
             {/* 支付成功邮件通知 */}
-            <div id="panel-section-notifications" className="scroll-mt-28 mt-6">
+            <div className={`${panelSection === "notifications" ? "" : "hidden"} mt-6`}>
               <div className="bg-card p-6 rounded-2xl shadow-sm border border-border">
                 <h2 className="text-xl font-bold mb-6 flex items-center text-admin-primary border-b border-border pb-3">
                   <Settings className="w-5 h-5 mr-2" /> 支付成功邮件通知 (Resend)
@@ -1450,7 +1451,7 @@ export default function AdminDashboard() {
             </div>
 
             {/* 着陆页图片 + 修改密码 并排 */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+            <div className={`${panelSection === "notifications" ? "grid" : "hidden"} grid-cols-1 md:grid-cols-2 gap-6 mt-6`}>
               {/* 着陆页图片配置 */}
               <div className="bg-card p-6 rounded-2xl shadow-sm border border-border">
                 <h2 className="text-lg font-bold mb-4 flex items-center text-admin-primary border-b border-border pb-3">
@@ -1579,9 +1580,10 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
+            </div>
 
               {/* 到期自动重置流量 */}
-              <div id="panel-section-traffic" className="scroll-mt-28 bg-card p-6 rounded-2xl shadow-sm border border-border">
+              <div className={`${panelSection === "traffic" ? "" : "hidden"} bg-card p-6 rounded-2xl shadow-sm border border-border mt-6`}>
                 <h2 className="text-xl font-bold mb-3 flex items-center text-admin-primary border-b border-border pb-3">
                   <CheckCircle2 className="mr-2" /> 到期自动重置流量
                 </h2>
@@ -1743,11 +1745,13 @@ export default function AdminDashboard() {
                   )}
                 </div>
               </div>
-              <div id="panel-section-tools" className="scroll-mt-28 bg-card p-6 rounded-2xl shadow-sm border border-border">
+              <div className={`${panelSection === "traffic" ? "" : "hidden"} bg-card p-6 rounded-2xl shadow-sm border border-border mt-6`}>
                 <CronStatusPanel />
               </div>
-              <PanelSync token={token} panels={panels} />
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+              <div className={`${panelSection === "tools" ? "" : "hidden"} mt-6`}>
+                <PanelSync token={token} panels={panels} />
+              </div>
+              <div className={`${panelSection === "tools" ? "grid" : "hidden"} grid-cols-1 xl:grid-cols-2 gap-6 mt-6`}>
                 <div className="bg-card p-6 rounded-2xl shadow-sm border border-border">
                   <PanelConnectionTestPanel token={token} />
                 </div>
@@ -1755,7 +1759,6 @@ export default function AdminDashboard() {
                   <DataBackupPanel token={token} />
                 </div>
               </div>
-            </div>
           </TabsContent>
 
 
