@@ -341,6 +341,17 @@ export default function ClientPortal() {
     }
   };
 
+  useEffect(() => {
+    if (!trafficHistoryOpen || !uuid || uuid === "游客_未登录") return;
+    const timer = window.setInterval(() => {
+      void loadTrafficHistory(trafficHistoryPage);
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [trafficHistoryOpen, trafficHistoryPage, uuid]);
+
+  const formatHistoryTraffic = (bytes: number) =>
+    bytes < GB / 100 ? `${(bytes / 1048576).toFixed(1)} MB` : `${(bytes / GB).toFixed(2)} GB`;
+
   const copyWithFeedback = (text: string, key: string) => {
     navigator.clipboard.writeText(text);
     setCopiedKey(key);
@@ -3095,7 +3106,7 @@ export default function ClientPortal() {
               <button type="button" aria-label="关闭" onClick={() => setTrafficHistoryOpen(false)} className="rounded-lg px-2.5 py-1 text-muted-foreground hover:bg-muted">✕</button>
             </div>
             <p className="text-xs text-muted-foreground mb-3">
-              北京时间统计，每小时采集一次。
+              北京时间统计；页面在线时约每 30 秒采集一次，离线时由每小时任务补采。
               {trafficHistorySampledAt ? `最近更新：${new Date(trafficHistorySampledAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false })}。` : "首次采集尚未完成。"}
               启用前的历史流量无法补回。
             </p>
@@ -3104,11 +3115,11 @@ export default function ClientPortal() {
                 : trafficHistoryError ? <p className="text-center py-10 text-destructive">{trafficHistoryError}</p>
                 : trafficHistoryRows.length === 0 ? <p className="text-center py-10 text-muted-foreground">暂无每日流量记录</p>
                 : <div className="space-y-2">{trafficHistoryRows.map((row) => {
-                    const up = Number(row.up_bytes) / GB;
-                    const down = Number(row.down_bytes) / GB;
+                    const up = Number(row.up_bytes);
+                    const down = Number(row.down_bytes);
                     return <div key={row.usage_date} className="rounded-xl border border-border bg-muted/30 p-3">
-                      <div className="flex justify-between gap-2 font-semibold"><span>{row.usage_date}</span><span>合计 {(up + down).toFixed(2)} GB</span></div>
-                      <div className="flex gap-4 text-xs text-muted-foreground mt-1"><span>上传 {up.toFixed(2)} GB</span><span>下载 {down.toFixed(2)} GB</span></div>
+                      <div className="flex justify-between gap-2 font-semibold"><span>{row.usage_date}</span><span>合计 {formatHistoryTraffic(up + down)}</span></div>
+                      <div className="flex gap-4 text-xs text-muted-foreground mt-1"><span>上传 {formatHistoryTraffic(up)}</span><span>下载 {formatHistoryTraffic(down)}</span></div>
                     </div>;
                   })}</div>}
             </div>

@@ -59,9 +59,12 @@ function findClient(inboundsData: any, identifier: string) {
         const stats = inbound.clientStats?.find((s: any) =>
           typeof s?.email === "string" && keys.includes(s.email)
         );
+        const isSocks5 = Array.isArray(settings.accounts) && settings.accounts.includes(entry);
+        const upBytes = isSocks5 ? Number(inbound.up) : Number(stats?.up);
+        const downBytes = isSocks5 ? Number(inbound.down) : Number(stats?.down);
         return {
-          up: stats?.up || 0,
-          down: stats?.down || 0,
+          up: Number.isSafeInteger(upBytes) && upBytes >= 0 ? upBytes : null,
+          down: Number.isSafeInteger(downBytes) && downBytes >= 0 ? downBytes : null,
           total: entry.totalGB || stats?.total || 0,
           enable: stats?.enable ?? entry.enable ?? true,
         };
@@ -85,11 +88,11 @@ async function snapshot(supabase: any, uuid: string) {
     const inbounds = await getInbounds(p.panel_url, cookie);
     const found = findClient(inbounds, uuid);
     if (found) {
-      const trafficUsed = Math.round(((found.up + found.down) / GB) * 100) / 100;
-      const trafficUpload = Math.round((found.up / GB) * 100) / 100;
-      const trafficDownload = Math.round((found.down / GB) * 100) / 100;
+      const trafficUsed = Math.round((((found.up || 0) + (found.down || 0)) / GB) * 100) / 100;
+      const trafficUpload = Math.round(((found.up || 0) / GB) * 100) / 100;
+      const trafficDownload = Math.round(((found.down || 0) / GB) * 100) / 100;
       const trafficTotal = found.total > 0 ? Math.round((found.total / GB) * 100) / 100 : 999;
-      return { trafficUsed, trafficUpload, trafficDownload, trafficTotal, enable: found.enable };
+      return { trafficUsed, trafficUpload, trafficDownload, trafficTotal, enable: found.enable, upBytes: found.up, downBytes: found.down };
     }
   }
   return null;
@@ -132,12 +135,28 @@ Deno.serve((req) => {
       send("hello", { ok: true, intervalMs });
 
       let last = "";
+      let lastHistorySampleMs = 0;
+      let tickBusy = false;
       const tick = async () => {
-        if (cancelled) return;
+        if (cancelled || tickBusy) return;
+        tickBusy = true;
         try {
           const snap = await snapshot(supabase, uuid);
           if (cancelled) return;
           if (snap) {
+            if (snap.upBytes !== null && snap.downBytes !== null && Date.now() - lastHistorySampleMs >= 30000) {
+              const { error } = await supabase.rpc("record_client_traffic_sample", {
+                p_uuid: uuid,
+                p_up_bytes: snap.upBytes,
+                p_down_bytes: snap.downBytes,
+              });
+              if (!error) {
+                lastHistorySampleMs = Date.now();
+                send("history-updated", { sampledAt: new Date(lastHistorySampleMs).toISOString() });
+              } else {
+                console.error("traffic history sample failed:", error.message);
+              }
+            }
             const key = `${snap.trafficUsed}|${snap.trafficUpload}|${snap.trafficDownload}|${snap.trafficTotal}|${snap.enable}`;
             if (key !== last) {
               last = key;
@@ -146,6 +165,8 @@ Deno.serve((req) => {
           }
         } catch (err) {
           send("error", { message: String(err).slice(0, 200) });
+        } finally {
+          tickBusy = false;
         }
       };
 
