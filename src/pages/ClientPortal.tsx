@@ -248,6 +248,8 @@ export default function ClientPortal() {
   const [payStatus, setPayStatus] = useState<string | null>(null);
   const [config, setConfig] = useState<PublicConfig | null>(null);
   const [clientDataLoaded, setClientDataLoaded] = useState(false);
+  const [clientDataError, setClientDataError] = useState(false);
+  const [clientLookupRetry, setClientLookupRetry] = useState(0);
   const [clientData, setClientData] = useState<ClientData>({
     expiryDate: Date.now(),
     trafficUsed: 0,
@@ -444,8 +446,13 @@ export default function ClientPortal() {
   useEffect(() => {
     const saved = localStorage.getItem("portal_uuid");
     if (!saved || saved === "游客_未登录") return;
+    setClientDataError(false);
     const savedInput = (localStorage.getItem("portal_login_input") || "").trim();
-    lookupClient(saved, true, /^https?:\/\//i.test(savedInput) ? "subscription" : "uuid")
+    let timeoutId: number | undefined;
+    Promise.race([
+      lookupClient(saved, true, /^https?:\/\//i.test(savedInput) ? "subscription" : "uuid"),
+      new Promise<never>((_, reject) => { timeoutId = window.setTimeout(() => reject(new Error("lookup timeout")), 12000); }),
+    ])
       .then((res: any) => {
         if (res?.success) {
           setClientData({
@@ -459,14 +466,17 @@ export default function ClientPortal() {
             inboundRemark: res.inboundRemark || "",
           });
           setClientDataLoaded(true);
+          setClientDataError(false);
         } else {
           handleMissingClient();
         }
       })
       .catch(() => {
-        // Keep the cached login if the panel/API is temporarily unreachable.
-      });
-  }, []);
+        // Keep the cached login, but never leave the user on an endless spinner.
+        setClientDataError(true);
+      })
+      .finally(() => { if (timeoutId) window.clearTimeout(timeoutId); });
+  }, [clientLookupRetry]);
 
   useEffect(() => {
     if (!uuid || uuid === "游客_未登录") return;
@@ -1689,7 +1699,7 @@ export default function ClientPortal() {
                   <div className="text-client-primary font-bold mb-2">剩余时间</div>
                   {!clientDataLoaded && uuid && uuid !== "游客_未登录" ? (
                     <div className="flex items-end">
-                      <span className="text-3xl font-extrabold text-muted-foreground animate-pulse">加载中…</span>
+                      {clientDataError ? <button type="button" className="text-sm font-bold text-client-primary underline" onClick={() => setClientLookupRetry((value) => value + 1)}>获取失败，点击重试</button> : <span className="text-3xl font-extrabold text-muted-foreground animate-pulse">加载中…</span>}
                     </div>
                   ) : getDaysLeft() < 0 && clientData.expiryDate === 0 ? (
                     <div className="flex items-end">
@@ -1732,7 +1742,7 @@ export default function ClientPortal() {
                   </div>
                   {!clientDataLoaded ? (
                     <div className="flex items-end mb-3">
-                      <span className="text-5xl font-extrabold text-foreground">加载中...</span>
+                      {clientDataError ? <button type="button" className="text-sm font-bold text-client-primary underline" onClick={() => setClientLookupRetry((value) => value + 1)}>获取失败，点击重试</button> : <span className="text-5xl font-extrabold text-foreground">加载中...</span>}
                     </div>
                   ) : (
                     <>
