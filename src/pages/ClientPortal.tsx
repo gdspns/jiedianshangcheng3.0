@@ -309,6 +309,7 @@ export default function ClientPortal() {
   const [trafficHistoryRows, setTrafficHistoryRows] = useState<DailyTrafficRow[]>([]);
   const [trafficHistoryPage, setTrafficHistoryPage] = useState(1);
   const [trafficHistoryTotal, setTrafficHistoryTotal] = useState(0);
+  const [trafficHistorySampledAt, setTrafficHistorySampledAt] = useState<string | null>(null);
   const [trafficHistoryLoading, setTrafficHistoryLoading] = useState(false);
   const [trafficHistoryError, setTrafficHistoryError] = useState("");
   const blacklistRule = useMemo(
@@ -331,6 +332,7 @@ export default function ClientPortal() {
       const result = await getClientTrafficHistory(uuid, page);
       setTrafficHistoryRows(result.rows || []);
       setTrafficHistoryTotal(Number(result.total) || 0);
+      setTrafficHistorySampledAt(result.lastSampledAt || null);
       setTrafficHistoryPage(page);
     } catch (err) {
       setTrafficHistoryError(err instanceof Error ? err.message : "读取失败，请稍后重试");
@@ -3092,7 +3094,11 @@ export default function ClientPortal() {
               <h3 className="font-bold text-lg">每日流量明细</h3>
               <button type="button" aria-label="关闭" onClick={() => setTrafficHistoryOpen(false)} className="rounded-lg px-2.5 py-1 text-muted-foreground hover:bg-muted">✕</button>
             </div>
-            <p className="text-xs text-muted-foreground mb-3">北京时间统计，每小时采集。记录从功能启用后开始，启用前的历史流量无法补回。</p>
+            <p className="text-xs text-muted-foreground mb-3">
+              北京时间统计，每小时采集一次。
+              {trafficHistorySampledAt ? `最近更新：${new Date(trafficHistorySampledAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false })}。` : "首次采集尚未完成。"}
+              启用前的历史流量无法补回。
+            </p>
             <div className="overflow-y-auto min-h-0">
               {trafficHistoryLoading ? <p className="text-center py-10 text-muted-foreground">正在加载...</p>
                 : trafficHistoryError ? <p className="text-center py-10 text-destructive">{trafficHistoryError}</p>

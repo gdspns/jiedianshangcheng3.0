@@ -32,7 +32,9 @@ Deno.serve(async (req) => {
       .order("usage_date", { ascending: false })
       .range((page - 1) * 10, page * 10 - 1);
     if (error) throw error;
-    return respond({ rows: data || [], total: count || 0, page, pageSize: 10 });
+    const { data: snapshot } = await supabase.from("client_traffic_snapshots")
+      .select("sampled_at").eq("uuid", uuid).maybeSingle();
+    return respond({ rows: data || [], total: count || 0, page, pageSize: 10, lastSampledAt: snapshot?.sampled_at || null });
   } catch (error) {
     console.error("traffic-history:", error);
     return respond({ error: "读取流量明细失败，请稍后重试" }, 500);
