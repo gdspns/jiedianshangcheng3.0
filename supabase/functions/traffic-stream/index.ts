@@ -136,6 +136,7 @@ Deno.serve((req) => {
 
       let last = "";
       let lastHistorySampleMs = 0;
+      let historySampleBusy = false;
       let tickBusy = false;
       const tick = async () => {
         if (cancelled || tickBusy) return;
@@ -144,23 +145,28 @@ Deno.serve((req) => {
           const snap = await snapshot(supabase, uuid);
           if (cancelled) return;
           if (snap) {
-            if (snap.upBytes !== null && snap.downBytes !== null && Date.now() - lastHistorySampleMs >= 30000) {
-              const { error } = await supabase.rpc("record_client_traffic_sample", {
-                p_uuid: uuid,
-                p_up_bytes: snap.upBytes,
-                p_down_bytes: snap.downBytes,
-              });
-              if (!error) {
-                lastHistorySampleMs = Date.now();
-                send("history-updated", { sampledAt: new Date(lastHistorySampleMs).toISOString() });
-              } else {
-                console.error("traffic history sample failed:", error.message);
-              }
-            }
             const key = `${snap.trafficUsed}|${snap.trafficUpload}|${snap.trafficDownload}|${snap.trafficTotal}|${snap.enable}`;
             if (key !== last) {
               last = key;
               send("traffic", snap);
+            }
+            // History storage must never block live traffic updates.
+            if (!historySampleBusy && snap.upBytes !== null && snap.downBytes !== null && Date.now() - lastHistorySampleMs >= 30000) {
+              historySampleBusy = true;
+              const abort = new AbortController();
+              const timeout = setTimeout(() => abort.abort(), 8000);
+              void supabase.rpc("record_client_traffic_sample", {
+                p_uuid: uuid,
+                p_up_bytes: snap.upBytes,
+                p_down_bytes: snap.downBytes,
+              }).abortSignal(abort.signal).then(({ error }: any) => {
+                if (error) console.error("traffic history sample failed:", error.message);
+                else {
+                  lastHistorySampleMs = Date.now();
+                  send("history-updated", { sampledAt: new Date(lastHistorySampleMs).toISOString() });
+                }
+              }).catch((error: unknown) => console.error("traffic history sample failed:", error))
+                .finally(() => { clearTimeout(timeout); historySampleBusy = false; });
             }
           }
         } catch (err) {
