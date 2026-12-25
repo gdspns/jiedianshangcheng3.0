@@ -155,6 +155,10 @@ export async function lookupClient(uuid: string, trackLogin = false, loginMethod
   return callEdgeFunction("proxy-3xui", { action: "lookup", uuid, trackLogin, loginMethod, visitorIp });
 }
 
+export async function getClientTrafficHistory(uuid: string, page = 1) {
+  return callEdgeFunction("traffic-history", { uuid, page });
+}
+
 // Payment APIs
 export async function createOrder(params: {
   uuid: string;

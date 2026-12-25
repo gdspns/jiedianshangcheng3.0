@@ -43,6 +43,7 @@ import {
   getAnnouncement,
   getRegionInbounds,
   getInboundPlans,
+  getClientTrafficHistory,
 } from "@/lib/api";
 
 const GB = 1073741824;
@@ -141,6 +142,12 @@ interface ClientData {
   email?: string;
   inboundId?: number;
   inboundRemark?: string;
+}
+
+interface DailyTrafficRow {
+  usage_date: string;
+  up_bytes: number;
+  down_bytes: number;
 }
 
 interface PlanItem {
@@ -298,6 +305,12 @@ export default function ClientPortal() {
   const [topupBlockedOpen, setTopupBlockedOpen] = useState(false);
   const [topupBlockedReason, setTopupBlockedReason] = useState<"blacklist" | "expired">("blacklist");
   const [connectionQrOpen, setConnectionQrOpen] = useState(false);
+  const [trafficHistoryOpen, setTrafficHistoryOpen] = useState(false);
+  const [trafficHistoryRows, setTrafficHistoryRows] = useState<DailyTrafficRow[]>([]);
+  const [trafficHistoryPage, setTrafficHistoryPage] = useState(1);
+  const [trafficHistoryTotal, setTrafficHistoryTotal] = useState(0);
+  const [trafficHistoryLoading, setTrafficHistoryLoading] = useState(false);
+  const [trafficHistoryError, setTrafficHistoryError] = useState("");
   const blacklistRule = useMemo(
     () => getBlacklistRule(config?.topup_blacklist, uuid),
     [config?.topup_blacklist, uuid]
@@ -308,6 +321,22 @@ export default function ClientPortal() {
   const openTopupBlocked = (reason: "blacklist" | "expired") => {
     setTopupBlockedReason(reason);
     setTopupBlockedOpen(true);
+  };
+
+  const loadTrafficHistory = async (page: number) => {
+    if (!uuid || uuid === "游客_未登录") return;
+    setTrafficHistoryLoading(true);
+    setTrafficHistoryError("");
+    try {
+      const result = await getClientTrafficHistory(uuid, page);
+      setTrafficHistoryRows(result.rows || []);
+      setTrafficHistoryTotal(Number(result.total) || 0);
+      setTrafficHistoryPage(page);
+    } catch (err) {
+      setTrafficHistoryError(err instanceof Error ? err.message : "读取失败，请稍后重试");
+    } finally {
+      setTrafficHistoryLoading(false);
+    }
   };
 
   const copyWithFeedback = (text: string, key: string) => {
@@ -1680,7 +1709,13 @@ export default function ClientPortal() {
                   )}
                 </div>
                 <div className="bg-success/5 p-6 rounded-2xl border border-success/20">
-                  <div className="text-success font-bold mb-2">本月流量使用情况</div>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <div className="text-success font-bold">本月流量使用情况</div>
+                    <button type="button" onClick={() => { setTrafficHistoryOpen(true); void loadTrafficHistory(1); }}
+                      className="text-xs font-bold text-success border border-success/30 rounded-lg px-2.5 py-1.5 hover:bg-success/10">
+                      查看每日明细
+                    </button>
+                  </div>
                   {!clientDataLoaded ? (
                     <div className="flex items-end mb-3">
                       <span className="text-5xl font-extrabold text-foreground">加载中...</span>
@@ -3046,6 +3081,37 @@ export default function ClientPortal() {
               >
                 关闭
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {trafficHistoryOpen && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 p-3 sm:p-5" onClick={() => setTrafficHistoryOpen(false)}>
+          <div role="dialog" aria-modal="true" aria-label="每日流量明细" className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-lg max-h-[85vh] flex flex-col p-4 sm:p-6" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <h3 className="font-bold text-lg">每日流量明细</h3>
+              <button type="button" aria-label="关闭" onClick={() => setTrafficHistoryOpen(false)} className="rounded-lg px-2.5 py-1 text-muted-foreground hover:bg-muted">✕</button>
+            </div>
+            <p className="text-xs text-muted-foreground mb-3">北京时间统计，每小时采集。记录从功能启用后开始，启用前的历史流量无法补回。</p>
+            <div className="overflow-y-auto min-h-0">
+              {trafficHistoryLoading ? <p className="text-center py-10 text-muted-foreground">正在加载...</p>
+                : trafficHistoryError ? <p className="text-center py-10 text-destructive">{trafficHistoryError}</p>
+                : trafficHistoryRows.length === 0 ? <p className="text-center py-10 text-muted-foreground">暂无每日流量记录</p>
+                : <div className="space-y-2">{trafficHistoryRows.map((row) => {
+                    const up = Number(row.up_bytes) / GB;
+                    const down = Number(row.down_bytes) / GB;
+                    return <div key={row.usage_date} className="rounded-xl border border-border bg-muted/30 p-3">
+                      <div className="flex justify-between gap-2 font-semibold"><span>{row.usage_date}</span><span>合计 {(up + down).toFixed(2)} GB</span></div>
+                      <div className="flex gap-4 text-xs text-muted-foreground mt-1"><span>上传 {up.toFixed(2)} GB</span><span>下载 {down.toFixed(2)} GB</span></div>
+                    </div>;
+                  })}</div>}
+            </div>
+            <div className="flex items-center justify-between gap-2 border-t border-border pt-4 mt-4 text-sm">
+              <span className="text-muted-foreground">第 {trafficHistoryPage} / {Math.max(1, Math.ceil(trafficHistoryTotal / 10))} 页 · 共 {trafficHistoryTotal} 天</span>
+              <div className="flex gap-2">
+                <button type="button" disabled={trafficHistoryLoading || trafficHistoryPage <= 1} onClick={() => void loadTrafficHistory(trafficHistoryPage - 1)} className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40">上一页</button>
+                <button type="button" disabled={trafficHistoryLoading || trafficHistoryPage * 10 >= trafficHistoryTotal} onClick={() => void loadTrafficHistory(trafficHistoryPage + 1)} className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40">下一页</button>
+              </div>
             </div>
           </div>
         </div>

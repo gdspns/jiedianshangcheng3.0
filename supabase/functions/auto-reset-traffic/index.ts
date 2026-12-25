@@ -891,6 +891,24 @@ Deno.serve(async (req) => {
       const found = await findClientInInbound(rec.panel_url, cookie, rec.inbound_id, rec.uuid);
       if (!found) { results.push({ uuid: rec.uuid, skipped: "not-found" }); continue; }
 
+      // Record raw byte deltas before a possible monthly reset. The first
+      // sample establishes a baseline instead of assigning old usage to today.
+      const statKeys = [found.email, found.entry?.id, found.entry?.email, rec.uuid]
+        .filter((value: any) => typeof value === "string" && value.length > 0);
+      const liveStats = found.inbound?.clientStats?.find((stat: any) =>
+        statKeys.includes(String(stat?.email || ""))
+      );
+      const upBytes = Number(rec.is_socks5 ? found.inbound?.up : liveStats?.up);
+      const downBytes = Number(rec.is_socks5 ? found.inbound?.down : liveStats?.down);
+      if (Number.isSafeInteger(upBytes) && upBytes >= 0 && Number.isSafeInteger(downBytes) && downBytes >= 0) {
+        const { error: historyError } = await supabase.rpc("record_client_traffic_sample", {
+          p_uuid: rec.uuid,
+          p_up_bytes: upBytes,
+          p_down_bytes: downBytes,
+        });
+        if (historyError) console.error("traffic history sample failed:", rec.uuid, historyError.message);
+      }
+
       const effectiveGB = resolveDefaultGB(rec, found.inbound?.remark || "");
       // Skip "unlimited" (0) — no point resetting to unlimited
       if (effectiveGB <= 0) { results.push({ uuid: rec.uuid, skipped: "unlimited" }); continue; }

@@ -3,6 +3,9 @@ project_id = "ltvyvkdntvgicumfzgjy"
 [functions.traffic-stream]
 verify_jwt = false
 
+[functions.traffic-history]
+verify_jwt = false
+
 [functions.subscription]
 verify_jwt = false
 

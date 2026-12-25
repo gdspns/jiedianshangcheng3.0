@@ -30,6 +30,8 @@ const SETTINGS_TABLES = [
 const DATA_TABLES = [
   "orders",
   "client_records",
+  "client_traffic_snapshots",
+  "client_daily_traffic",
   "cron_execution_logs",
   "panel_connection_tests",
   "visitor_sessions",
@@ -65,6 +67,8 @@ const INSERT_ORDER = [
 ] as const;
 
 const DATA_DELETE_ORDER = [
+  "client_daily_traffic",
+  "client_traffic_snapshots",
   "panel_connection_tests",
   "cron_execution_logs",
   "client_records",
@@ -79,6 +83,8 @@ const DATA_DELETE_ORDER = [
 const DATA_INSERT_ORDER = [
   "orders",
   "client_records",
+  "client_traffic_snapshots",
+  "client_daily_traffic",
   "cron_execution_logs",
   "panel_connection_tests",
   "visitor_sessions",
