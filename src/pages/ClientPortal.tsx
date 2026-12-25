@@ -1610,8 +1610,8 @@ export default function ClientPortal() {
           >
             <BookOpen className="w-5 h-5 mr-3" /> 使用教程
           </button>
-          {config.international_sms_url && (
-            <a href={config.international_sms_url} target="_blank" rel="noopener noreferrer" className="w-full flex items-center px-4 py-3 rounded-xl transition-all font-bold bg-card text-muted-foreground hover:bg-secondary hover:text-client-primary border border-border">
+          {config?.international_sms_url && (
+            <a href={config?.international_sms_url} target="_blank" rel="noopener noreferrer" className="w-full flex items-center px-4 py-3 rounded-xl transition-all font-bold bg-card text-muted-foreground hover:bg-secondary hover:text-client-primary border border-border">
               <Globe2 className="w-5 h-5 mr-3" /> 国际短信验证码
             </a>
           )}
@@ -2529,7 +2529,7 @@ export default function ClientPortal() {
                         />
                       </div>
                       <div className="grid grid-cols-2 gap-4 mb-6">
-                        {config.hupi_wechat && (
+                        {config?.hupi_wechat && (
                           <button
                             onClick={() => setSelectedMethod("wechat")}
                             className={`p-4 rounded-xl border-2 flex flex-col items-center justify-center transition-all ${selectedMethod === "wechat" ? "border-success bg-success/10 text-success" : "border-border hover:border-success/50"}`}
@@ -2539,7 +2539,7 @@ export default function ClientPortal() {
                             <span className="text-[11px] text-muted-foreground">虎皮椒</span>
                           </button>
                         )}
-                        {config.hupi_alipay && (
+                        {config?.hupi_alipay && (
                           <button
                             onClick={() => setSelectedMethod("alipay")}
                             className={`p-4 rounded-xl border-2 flex flex-col items-center justify-center transition-all ${selectedMethod === "alipay" ? "border-accent bg-accent/10 text-accent" : "border-border hover:border-accent/50"}`}
@@ -2549,7 +2549,7 @@ export default function ClientPortal() {
                             <span className="text-[11px] text-muted-foreground">虎皮椒</span>
                           </button>
                         )}
-                        {config.official_wechat_enabled && (
+                        {config?.official_wechat_enabled && (
                           <button
                             onClick={() => setSelectedMethod("wechat_official")}
                             className={`p-4 rounded-xl border-2 flex flex-col items-center justify-center transition-all ${selectedMethod === "wechat_official" ? "border-success bg-success/10 text-success" : "border-border hover:border-success/50"}`}
@@ -2559,7 +2559,7 @@ export default function ClientPortal() {
                             <span className="text-[11px] text-muted-foreground">官方商户</span>
                           </button>
                         )}
-                        {config.official_alipay_enabled && (
+                        {config?.official_alipay_enabled && (
                           <button
                             onClick={() => setSelectedMethod("alipay_official")}
                             className={`p-4 rounded-xl border-2 flex flex-col items-center justify-center transition-all ${selectedMethod === "alipay_official" ? "border-accent bg-accent/10 text-accent" : "border-border hover:border-accent/50"}`}
@@ -2569,17 +2569,17 @@ export default function ClientPortal() {
                             <span className="text-[11px] text-muted-foreground">官方商户</span>
                           </button>
                         )}
-                        {config.personal_wechat_enabled && (
+                        {config?.personal_wechat_enabled && (
                           <button onClick={() => setSelectedMethod("personal_wechat")} className={`p-4 rounded-xl border-2 flex flex-col items-center justify-center transition-all ${selectedMethod === "personal_wechat" ? "border-success bg-success/10 text-success" : "border-border hover:border-success/50"}`}>
                             <Smartphone className="w-8 h-8 mb-2 text-success" /><span className="font-bold">微信支付</span><span className="text-[11px] text-muted-foreground">个人收款码</span>
                           </button>
                         )}
-                        {config.personal_alipay_enabled && (
+                        {config?.personal_alipay_enabled && (
                           <button onClick={() => setSelectedMethod("personal_alipay")} className={`p-4 rounded-xl border-2 flex flex-col items-center justify-center transition-all ${selectedMethod === "personal_alipay" ? "border-accent bg-accent/10 text-accent" : "border-border hover:border-accent/50"}`}>
                             <Smartphone className="w-8 h-8 mb-2 text-accent" /><span className="font-bold">支付宝</span><span className="text-[11px] text-muted-foreground">个人收款码</span>
                           </button>
                         )}
-                        {config.crypto_usdt && (
+                        {config?.crypto_usdt && (
                           <button
                             onClick={() => handleSelectCrypto("usdt")}
                             className={`p-4 rounded-xl border-2 flex flex-col items-center justify-center transition-all ${selectedMethod === "usdt" ? "border-success bg-success/10 text-success" : "border-border hover:border-success/50"}`}
@@ -2588,7 +2588,7 @@ export default function ClientPortal() {
                             <span className="font-bold">USDT (TRC20)</span>
                           </button>
                         )}
-                        {config.crypto_trx && (
+                        {config?.crypto_trx && (
                           <button
                             onClick={() => handleSelectCrypto("trx")}
                             className={`p-4 rounded-xl border-2 flex flex-col items-center justify-center transition-all ${selectedMethod === "trx" ? "border-destructive bg-destructive/10 text-destructive" : "border-border hover:border-destructive/50"}`}
@@ -2597,7 +2597,7 @@ export default function ClientPortal() {
                             <span className="font-bold">TRX (波场)</span>
                           </button>
                         )}
-                        {config.crypto_bep20 && (
+                        {config?.crypto_bep20 && (
                           <button
                             onClick={() => handleSelectCrypto("usdt_bep20")}
                             className={`p-4 rounded-xl border-2 flex flex-col items-center justify-center transition-all ${selectedMethod === "usdt_bep20" ? "border-warning bg-warning/10 text-warning" : "border-border hover:border-warning/50"}`}
@@ -2705,9 +2705,9 @@ export default function ClientPortal() {
                           <div className="mb-4">
                             <p className="text-xs text-muted-foreground mb-1.5 font-bold">收款地址 ({selectedMethod === "usdt_bep20" ? "BEP20 / BSC" : "TRC20"})</p>
                             <div className="flex items-center gap-2 bg-muted p-3 rounded-lg border border-border">
-                              <span className="flex-1 font-mono text-sm text-muted-foreground break-all">{selectedMethod === "usdt_bep20" ? config.crypto_bep20_address : config.crypto_address}</span>
+                              <span className="flex-1 font-mono text-sm text-muted-foreground break-all">{selectedMethod === "usdt_bep20" ? config?.crypto_bep20_address : config?.crypto_address}</span>
                               <button
-                                onClick={() => copyWithFeedback((selectedMethod === "usdt_bep20" ? config.crypto_bep20_address : config.crypto_address) || "", "crypto-addr")}
+                                onClick={() => copyWithFeedback((selectedMethod === "usdt_bep20" ? config?.crypto_bep20_address : config?.crypto_address) || "", "crypto-addr")}
                                 className="shrink-0 p-2 rounded-lg bg-client-primary/10 hover:bg-client-primary/20 transition-colors"
                                 title="复制地址"
                               >
@@ -2717,10 +2717,10 @@ export default function ClientPortal() {
                           </div>
 
                           {/* QR code for address */}
-                          {(selectedMethod === "usdt_bep20" ? config.crypto_bep20_address : config.crypto_address) && (
+                          {(selectedMethod === "usdt_bep20" ? config?.crypto_bep20_address : config?.crypto_address) && (
                             <div className="flex flex-col items-center mb-6">
                               <div className="bg-white p-4 rounded-2xl shadow-md border-2 border-client-primary/20">
-                                <QRCodeSVG value={(selectedMethod === "usdt_bep20" ? config.crypto_bep20_address : config.crypto_address) || ""} size={200} level="H" includeMargin />
+                                <QRCodeSVG value={(selectedMethod === "usdt_bep20" ? config?.crypto_bep20_address : config?.crypto_address) || ""} size={200} level="H" includeMargin />
                               </div>
                               <p className="text-xs text-center text-muted-foreground mt-2 font-medium">📱 扫码复制收款地址</p>
                             </div>
