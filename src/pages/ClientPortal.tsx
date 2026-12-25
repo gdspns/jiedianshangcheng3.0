@@ -25,6 +25,7 @@ import {
   Search,
   Download,
   Globe2,
+  RefreshCw,
 } from "lucide-react";
 import {
   getPublicConfig,
@@ -324,10 +325,10 @@ export default function ClientPortal() {
     setTopupBlockedOpen(true);
   };
 
-  const loadTrafficHistory = async (page: number) => {
+  const loadTrafficHistory = async (page: number, quiet = false) => {
     if (!uuid || uuid === "游客_未登录") return;
     setTrafficHistoryLoading(true);
-    setTrafficHistoryError("");
+    if (!quiet) setTrafficHistoryError("");
     try {
       const result = await getClientTrafficHistory(uuid, page);
       setTrafficHistoryRows(result.rows || []);
@@ -335,7 +336,7 @@ export default function ClientPortal() {
       setTrafficHistorySampledAt(result.lastSampledAt || null);
       setTrafficHistoryPage(page);
     } catch (err) {
-      setTrafficHistoryError(err instanceof Error ? err.message : "读取失败，请稍后重试");
+      if (!quiet) setTrafficHistoryError(err instanceof Error ? err.message : "读取失败，请稍后重试");
     } finally {
       setTrafficHistoryLoading(false);
     }
@@ -344,7 +345,7 @@ export default function ClientPortal() {
   useEffect(() => {
     if (!trafficHistoryOpen || !uuid || uuid === "游客_未登录") return;
     const timer = window.setInterval(() => {
-      void loadTrafficHistory(trafficHistoryPage);
+      void loadTrafficHistory(trafficHistoryPage, true);
     }, 15000);
     return () => window.clearInterval(timer);
   }, [trafficHistoryOpen, trafficHistoryPage, uuid]);
@@ -3103,7 +3104,10 @@ export default function ClientPortal() {
           <div role="dialog" aria-modal="true" aria-label="每日流量明细" className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-lg max-h-[85vh] flex flex-col p-4 sm:p-6" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-center justify-between gap-3 mb-4">
               <h3 className="font-bold text-lg">每日流量明细</h3>
-              <button type="button" aria-label="关闭" onClick={() => setTrafficHistoryOpen(false)} className="rounded-lg px-2.5 py-1 text-muted-foreground hover:bg-muted">✕</button>
+              <div className="flex items-center gap-2">
+                <button type="button" aria-label="刷新明细" title="刷新明细" disabled={trafficHistoryLoading} onClick={() => void loadTrafficHistory(trafficHistoryPage, true)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-60"><RefreshCw className={`h-4 w-4 ${trafficHistoryLoading ? "animate-spin" : ""}`} /></button>
+                <button type="button" aria-label="关闭" onClick={() => setTrafficHistoryOpen(false)} className="rounded-lg px-2.5 py-1 text-muted-foreground hover:bg-muted">✕</button>
+              </div>
             </div>
             <p className="text-xs text-muted-foreground mb-3">
               北京时间统计；页面在线时约每 30 秒采集一次，离线时由每小时任务补采。
@@ -3111,7 +3115,7 @@ export default function ClientPortal() {
               启用前的历史流量无法补回。
             </p>
             <div className="overflow-y-auto min-h-0">
-              {trafficHistoryLoading ? <p className="text-center py-10 text-muted-foreground">正在加载...</p>
+              {trafficHistoryLoading && trafficHistoryRows.length === 0 && !trafficHistoryError ? <p className="text-center py-10 text-muted-foreground">正在加载...</p>
                 : trafficHistoryError ? <p className="text-center py-10 text-destructive">{trafficHistoryError}</p>
                 : trafficHistoryRows.length === 0 ? <p className="text-center py-10 text-muted-foreground">暂无每日流量记录</p>
                 : <div className="space-y-2">{trafficHistoryRows.map((row) => {
